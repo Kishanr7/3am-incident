@@ -450,5 +450,5 @@ table.dlt code{font-family:var(--mono);font-size:.76rem;overflow-wrap:anywhere}
 /* Phones up to 440 px: the bottom bar stays on one row (query count and Byte as icons; the labels stay for screen readers) */
 #qn .qi{display:none}
 @media (max-width:440px){#qn .lbl,#hintBtn .lbl,#notesBtn .lbl{display:none}#qn .qi{display:inline}.bar .wrap{gap:6px}}
-@media (max-width:440px){.bar .wrap{flex-wrap:nowrap}.bar .btn{padding:10px 12px}}
+@media (min-width:300px) and (max-width:440px){.bar .wrap{flex-wrap:nowrap}.bar .btn{padding:10px 12px}}
 @media (max-width:360px){.bar .wrap{gap:4px;padding-left:10px;padding-right:10px}.bar .btn{padding:9px 10px}.bar .pill{padding:4px 7px}}

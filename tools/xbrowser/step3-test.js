@@ -69,7 +69,7 @@ const SETUPS = [
       await tap('#runOwn'); await sleep(150);
       if (await p.locator('#feed .entry').count()) bugs.push('query with ____ was run');
       // typed number input, no radio options for the number
-      const numId = await p.evaluate(() => { const c = window.__tai.state.c; return c.questions[c.questions.length - 1].id; });
+      const numId = await p.evaluate(() => { const c = window.__tai.state.c; return c.questions.find((q) => q.id === 'number').id; });
       if (!(await p.locator('#ans_' + numId).count())) bugs.push('no typed number input');
       if (await p.locator(`input[type=radio][name="${numId}"]`).count()) bugs.push('number still has multiple choice');
       // notes grid leaves out the typed number
@@ -78,7 +78,7 @@ const SETUPS = [
       if (rows !== 4) bugs.push('notes grid rows on medium: ' + rows + ' (want 4 causes)');
       await tap('#notesMin'); await p.waitForTimeout(400);
       // two wrong numbers -> worked example appears
-      const pickCause = () => p.evaluate(() => { const c = window.__tai.state.c; const q = c.questions[0]; const o = q.options.find((x) => x.correct); document.querySelector(`input[name="${q.id}"][value="${o.id}"]`).click(); });
+      const pickCause = () => p.evaluate(() => { const c = window.__tai.state.c; for (const q of c.questions) { if (q.id === 'number' && c.typed) continue; const o = q.options.find((x) => x.correct); document.querySelector(`input[name="${q.id}"][value="${o.id}"]`).click(); } });
       await pickCause();
       await p.fill('#ans_' + numId, '12'); await tap('#send'); await sleep(200);
       if (!(await p.locator('.why').count())) bugs.push('no feedback on a wrong number');
@@ -121,7 +121,7 @@ const SETUPS = [
         const gone = await v2.evaluate(() => { const S = window.__tai.state; const raw = TAI.caseFor(S.iso); return raw.chain.filter((id) => !S.c.cards.some((x) => x.id === id)).length; });
         if (gone !== hidden && !(hidden === 3 && gone === 2)) bugs.push(`${d}: ${gone} checks hidden, want ${hidden}`);
         const li = await v2.locator('.brief li').allTextContents();
-        const q = await v2.evaluate(() => { const c = window.__tai.state.c; return c.questions[c.questions.length - 1].prompt; });
+        const q = await v2.evaluate(() => { const c = window.__tai.state.c; return c.questions.find((q) => q.id === 'number').prompt; });
         if (li.length !== 2 || li[1] !== q) bugs.push(d + ': job brief wrong: ' + JSON.stringify(li));
       }
       // Progress saved under the old rules still shows a check this level no longer offers
