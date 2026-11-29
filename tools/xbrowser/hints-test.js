@@ -41,11 +41,11 @@ const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
         const n = await p.evaluate(([l, i]) => { const all = TAI.levelCases(l); return all[(i * 5) % all.length]; }, [level, k]);
         await p.evaluate((x) => { location.hash = '#/practice/' + x; }, n);
         await p.waitForFunction((x) => window.__tai && window.__tai.state && String(window.__tai.state.practice) === String(x) && document.getElementById('picks'), n);
-        const info = await p.evaluate(() => { const c = window.__tai.state.c; return { tpl: c.tpl.id, sql: c.answerQ.sql, blank: c.answerQ.blank, value: c.answerQ.value, money: c.answerQ.money, num: c.questions[c.questions.length - 1].id, fillIn: !!c.fillIn }; });
+        const info = await p.evaluate(() => { const c = window.__tai.state.c; return { tpl: c.tpl.id, sql: c.answerQ.sql, blank: c.answerQ.blank, value: c.answerQ.value, money: c.answerQ.money, num: c.questions.find((q) => q.id === 'number').id, fillIn: !!c.fillIn }; });
         seen.push(`${level} #${n} ${info.tpl}`);
         const want = 2;
         if (info.fillIn !== (level === 'medium')) bugs.push(`${level} #${n}: fill-in is ${info.fillIn}`);
-        await p.evaluate(() => { const c = window.__tai.state.c; const q = c.questions[0]; const o = q.options.find((x) => x.correct); document.querySelector(`input[name="${q.id}"][value="${o.id}"]`).click(); });
+        await p.evaluate(() => { const c = window.__tai.state.c; for (const q of c.questions) { if (q.id === 'number' && c.typed) continue; const o = q.options.find((x) => x.correct); document.querySelector(`input[name="${q.id}"][value="${o.id}"]`).click(); } });
         const bq = new RegExp('(^|[^\\w-])' + info.blank.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\w-])');
         for (let i = 1; i <= 4; i++) {
           await p.fill('#ans_' + info.num, '1'); await tap('#send'); await sleep(250);

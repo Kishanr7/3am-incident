@@ -173,7 +173,7 @@
           <div class="kicker">Today’s case · ${U.fmtDay(t)}</div>
           <h1 id="todayTitle">${esc(c.teaser)}</h1>
           <div class="who">${av(c.reporter)}<span class="small muted">${esc(CAST[c.reporter].name)} wants to know why.</span></div>
-          ${c.level ? `<p class="lvl lvl-${c.level}">${c.level === 'easy' && c.fillIn ? 'Easy · about 5 min · pick the answers, fill in one value' : LEVEL_HINT[c.level]}</p>` : ''}
+          ${c.level ? `<p class="lvl lvl-${c.level}">${levelHint(c)}</p>` : ''}
           <a class="btn primary" href="#/daily/${t}">${btn}</a>
           ${status === 'solved' ? nextDailyHtml() : ''}
         </section>
@@ -249,6 +249,12 @@
 
   const LEVEL_NAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
   const LEVEL_HINT = { easy: 'Easy · about 5 min · no SQL needed', medium: 'Medium · about 10 min · type the real number, finish one short query', hard: 'Hard · 15–20 min · some checks missing, write your own SQL (a laptop helps)' };
+  // The line under today's case: level, time, and from Daily #22 how many questions (easy 2, medium 3, hard 4).
+  function levelHint(c) {
+    const n = c.questions.length;
+    if (n <= 2) return c.level === 'easy' && c.fillIn ? 'Easy · about 5 min · pick the answers, fill in one value' : LEVEL_HINT[c.level];
+    return c.level === 'medium' ? 'Medium · about 10 min · 3 questions, finish one short query' : 'Hard · 15–20 min · 4 questions, write your own SQL (a laptop helps)';
+  }
   function openCase(kind, id) {
     const t = today();
     if (kind === 'daily' && (id < TAI.EPOCH || id > t)) { location.hash = '#/'; return; }
@@ -352,10 +358,10 @@
         <div class="top"><a class="back" href="#/" aria-label="Home">←</a><a class="logo" href="#/">${MOON}<span>3 a.m. Incident</span></a><button class="pill theme" id="themeBtn" aria-label="Switch light or dark mode">${themeIcon()}</button></div>
         <div class="case-head"><span class="kicker">${esc(S.label)}${S.daily ? ' · ' + U.fmtDay(c.date) : ''}</span><h1>${esc(caseTitle(c))}</h1></div>
         ${S.vs ? `<p class="scene small vs">🏁 A friend closed this case by <b>${clockText(S.vs.at)}</b> with ${S.vs.n} ${S.vs.n === 1 ? 'query' : 'queries'}. Can you beat that?</p>` : ''}
-        <div class="brief"><b>Your job before 9:00</b><ol><li>Find out what caused it.</li><li>${esc(numQ().prompt)}</li></ol>${flowHtml(c)}<p class="small muted">Answer both in the <b>Report</b>. Each check you run costs 5 minutes.</p>${c.hardNote ? `<p class="lvlnote"><b>${esc(c.hardNote)}</b></p>` : ''}</div>
         </div>
+        <div class="brief"><b>Your job before 9:00</b><ol>${c.questions.map((q) => `<li>${esc(JOB_LINE[q.id] || q.prompt)}</li>`).join('')}</ol>${flowHtml(c)}<p class="small muted">Answer ${c.questions.length === 2 ? 'both' : 'all ' + c.questions.length} in the <b>Report</b>. Each check you run costs 5 minutes.</p>${c.hardNote ? `<p class="lvlnote"><b>${esc(c.hardNote)}</b></p>` : ''}</div>
+        <aside class="chatcol" aria-labelledby="chatTitle"><h2 class="ptitle" id="chatTitle">#incident · ${esc(c.co.name)}</h2><div class="chat">${intro}</div></aside>
         <div class="main">
-        <div class="chat" aria-label="Incident channel">${intro}</div>
         <div class="feed" id="feed" aria-live="polite"></div>
         </div>
 
@@ -363,7 +369,10 @@
           <h2>What do you want to check?</h2>
           <div class="picks" id="picks"></div>
           <details class="card tables" style="margin-top:10px"><summary>🗂️ What’s in the database (${c.tables.length} tables, SQLite)</summary>${tablesHtml}</details>
-          <details class="card own" style="margin-top:10px" ${c.fillIn ? 'open' : ''}>
+        </section>
+
+        <section class="console" aria-label="SQL console">
+          <details class="card own" ${c.fillIn || c.level === 'hard' ? 'open' : ''}>
             <summary>${c.fillIn ? '🧩 Finish the query that finds the real number' : 'Write your own SQL'} <span class="dbtag">SQLite</span></summary>
             ${c.fillIn ? '<p class="small" style="margin:6px 0 0">Replace ' + (fillInSql().split('____').length > 2 ? 'both <b>____</b> with the same right value' : '<b>____</b> with the right value') + ', then run it. The checks tell you what goes there. Copy text exactly as the data shows it: <code>\'Abc\'</code> and <code>\'abc\'</code> are different values.</p>' : ''}
             <div class="schema">${schema}</div>
@@ -377,10 +386,10 @@
 
         <section class="report" id="report" aria-labelledby="reportTitle"></section>
       </div>
-      <div class="bar"><div class="wrap">
+      <div class="bar cbar"><div class="wrap">
         <span class="pill clock" id="clock"></span><span class="pill" id="qn"></span>
         <button class="btn sp" id="notesBtn" aria-expanded="false" aria-controls="notes" aria-label="Case notes">📝<span class="lbl"> Notes</span><span class="nbadge" id="notesN" hidden></span></button>
-        <button class="btn" id="hintBtn" aria-label="Ask Byte for a hint (costs 5 minutes)">🐾 Byte</button>
+        <button class="btn" id="hintBtn" aria-label="Ask Byte for a hint (costs 5 minutes)">🐾<span class="lbl"> Byte</span></button>
         <a class="btn primary" href="#report" id="toReport">Report</a>
       </div></div>
       <aside class="notes" id="notes" hidden aria-labelledby="notesTitle">
@@ -561,7 +570,8 @@
     el.textContent = '🕗 ' + clockText(m); el.classList.toggle('late', m > MEETING_MIN);
     el.setAttribute('aria-label', 'Time ' + clockText(m) + (m > MEETING_MIN ? ', late for the 9:00 meeting' : ', meeting at 9:00'));
     const q = S.rec.timeline.filter((e) => e.t !== 'hint').length;
-    document.getElementById('qn').textContent = q + (q === 1 ? ' query' : ' queries');
+    const qn = document.getElementById('qn'); qn.innerHTML = `<span aria-hidden="true" class="qi">🔎 </span>${q}<span class="lbl">${q === 1 ? ' query' : ' queries'}</span>`;
+    qn.setAttribute('aria-label', q + (q === 1 ? ' query' : ' queries'));
   }
 
 
@@ -584,7 +594,7 @@
     const n = notes(); const box = document.getElementById('notesBody'); if (!box) return;
     const grid = S.c.questions.filter((q) => !isTyped(q)).map((q) => `<fieldset class="ng"><legend>${esc(q.prompt)}</legend>${q.options.map((o) => {
       const m = n.marks[o.id] || '';
-      return `<button type="button" class="nrow m-${m || 'none'}" data-mark="${o.id}" aria-label="${esc(o.text)}: ${MARK_LABEL[m]}. Tap to change."><span class="nbox" aria-hidden="true">${m === 'yes' ? '✓' : m === 'no' ? '✕' : ''}</span><span class="ntext">${esc(o.text)}</span></button>`;
+      return `<button type="button" class="nrow m-${m || 'none'}" data-mark="${o.id}" aria-label="${esc(o.text.replace(/`/g, ''))}: ${MARK_LABEL[m]}. Tap to change."><span class="nbox" aria-hidden="true">${m === 'yes' ? '✓' : m === 'no' ? '✕' : ''}</span><span class="ntext">${codeText(o.text)}</span></button>`;
     }).join('')}</fieldset>`).join('');
     const pins = n.pins.filter((i) => S.rec.timeline[i]).map((i) => `<li><button type="button" class="link" data-goto="${i}">${esc(entryTitle(i))}</button><button type="button" class="unpin" data-unpin="${i}" aria-label="Unpin">✕</button></li>`).join('');
     box.innerHTML = `<p class="small muted nhelp">Tap an answer to mark it: ✕ ruled out, ✓ likely, then clear.</p>${grid}
@@ -688,7 +698,9 @@
 
 
   // ---------------- typed numbers, fill-in query, bonus star ----------------
-  const numQ = () => S.c.questions[S.c.questions.length - 1];
+  const numQ = () => S.c.questions.find((q) => q.id === 'number');
+  // The job box lists every question in the report, in order. The number question is listed as it is asked.
+  const JOB_LINE = { cause: 'Find out what caused it.', fix: 'Pick what stops it happening again.', where: 'Find the step where the numbers first went wrong.' };
   const isTyped = (q) => S.c.typed && q === numQ();
   const parseNum = (s) => { const x = Number(String(s || '').replace(/[$,\s]/g, '')); return String(s || '').trim() && isFinite(x) ? x : NaN; };
   function fillInSql() { const a = S.c.answerQ; return a ? a.sql.split(a.blank).join('____') : ''; } // every copy: a piece used twice must not show in the second spot
@@ -734,8 +746,8 @@
       const opts = q.options.map((o) => {
         const checked = rec.picks[q.id] === o.id;
         const wrong = checked && last[q.id];
-        return `<label class="opt ${wrong ? 'wrong' : ''}"><input type="radio" name="${q.id}" value="${o.id}" ${checked ? 'checked' : ''}><span>${esc(o.text)}</span></label>` +
-          (wrong ? `<div class="why">${av('maya')}${esc(o.why)}</div>` : '');
+        return `<label class="opt ${wrong ? 'wrong' : ''}"><input type="radio" name="${q.id}" value="${o.id}" ${checked ? 'checked' : ''}><span>${codeText(o.text)}</span></label>` +
+          (wrong ? `<div class="why">${av('maya')}${codeText(o.why)}</div>` : '');
       }).join('');
       return `<fieldset><legend>${esc(q.prompt)}</legend>${opts}</fieldset>`;
     }).join('');
@@ -752,7 +764,7 @@
   function sendReport() {
     const { c, rec } = S;
     const missing = c.questions.filter((q) => !rec.picks[q.id]);
-    if (missing.length) { document.getElementById('sendNote').textContent = c.typed ? 'Answer both questions.' : 'Pick one answer for each question.'; return; }
+    if (missing.length) { document.getElementById('sendNote').textContent = 'Answer every question first.'; return; }
     const wrong = {};
     for (const q of c.questions) {
       if (isTyped(q)) { if (!TAI.matchesAnswer(c, parseNum(rec.picks[q.id]))) { wrong[q.id] = true; rec.numWrong = (rec.numWrong || 0) + 1; } continue; }

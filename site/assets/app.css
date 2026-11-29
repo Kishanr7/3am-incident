@@ -325,8 +325,11 @@ button.pcard{cursor:pointer}
   .home>.hside>h2:first-child{margin-top:8px}
   .home>.hfoot{grid-area:foot}
   .wrap.case,.bar .wrap{max-width:var(--page);padding-left:24px;padding-right:24px}
-  .wrap.case{display:grid;grid-template-columns:minmax(0,1fr) var(--side);column-gap:var(--gap);grid-template-areas:"head head" "main side" "report side";align-items:start}
+  .wrap.case{display:grid;grid-template-columns:minmax(0,1fr) var(--side);column-gap:var(--gap);grid-template-areas:"head head" "job side" "chat side" "own side" "main side" "report side";align-items:start}
+  .case .console{grid-area:own;min-width:0}
   .case .chead{grid-area:head}
+  .case .brief{grid-area:job;min-width:0}
+  .case .chatcol{grid-area:chat;min-width:0}
   .case .main{grid-area:main;min-width:0}
   .case .report{grid-area:report;min-width:0}
   .case .side{grid-area:side;position:sticky;top:12px;max-height:calc(100vh - 100px);overflow:auto;padding:2px 4px 12px;margin-top:0}
@@ -335,6 +338,28 @@ button.pcard{cursor:pointer}
   .case .side .own textarea{min-height:170px}
   .notes{right:auto;left:20px}
 }
+/* Case page from 1100 px, the Case #1 frame: the incident channel on the left (sticky, scrolls on its own), your job,
+   the evidence and the report in the middle, the checks and your SQL on the right (sticky). */
+:root{--cpage:1200px;--chatw:clamp(260px,21vw,320px)}
+@media (min-width:1100px){
+  :root{--cpage:1480px}
+  .wrap.case,.cbar .wrap{max-width:var(--cpage)}
+  .wrap.case{grid-template-columns:var(--chatw) minmax(0,1fr) var(--side);column-gap:24px;grid-template-areas:"head head head" "chat job side" "chat own side" "chat main side" "chat report side"}
+  .case .console .own textarea{min-height:130px}
+  .case .chatcol{position:sticky;top:12px;max-height:calc(100vh - 100px);overflow:auto;align-self:start}
+  .case .chatcol .chat{gap:8px}
+  .case .chatcol .msg{gap:8px}
+  .case .chatcol .av{width:32px;height:32px}
+  .case .chatcol .bubble{font-size:.9rem;padding:7px 10px;box-shadow:none;line-height:1.4}
+  .case .chatcol .msg.alert .bubble{font-size:.78rem}
+  .case .brief{margin-top:0}
+  .case .feed{margin-top:4px}
+}
+@media (min-width:1800px){:root{--cpage:1560px;--chatw:340px}}
+/* The incident channel: a panel with its own title, like Case #1 */
+.chatcol{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 12px 12px;margin:0 0 4px}
+.ptitle{font:700 .74rem/1.2 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:2px 0 10px}
+.chatcol .msg .bubble{background:var(--surface-2);box-shadow:none}
 /* ---------- notes: minimize, move, resize ---------- */
 .nhead .pill{flex:none}
 .nhead #notesMin{margin-left:auto}
@@ -419,3 +444,11 @@ table.dlt code{font-family:var(--mono);font-size:.76rem;overflow-wrap:anywhere}
 .static-intro{max-width:640px;margin:0 auto;padding:0 4px 40px;color:var(--mute)}
 .static-intro h1{font:650 1.4rem/1.2 var(--display);color:var(--ink);margin:0 0 10px}
 .static-intro p{margin:0 0 10px}
+/* The SQL console: in the middle column on wide screens (as in Case #1), under the checks on phones */
+.console{margin:10px 0 12px}
+.console .own>summary{font-weight:700}
+/* Phones up to 440 px: the bottom bar stays on one row (query count and Byte as icons; the labels stay for screen readers) */
+#qn .qi{display:none}
+@media (max-width:440px){#qn .lbl,#hintBtn .lbl,#notesBtn .lbl{display:none}#qn .qi{display:inline}.bar .wrap{gap:6px}}
+@media (min-width:300px) and (max-width:440px){.bar .wrap{flex-wrap:nowrap}.bar .btn{padding:10px 12px}}
+@media (max-width:360px){.bar .wrap{gap:4px;padding-left:10px;padding-right:10px}.bar .btn{padding:9px 10px}.bar .pill{padding:4px 7px}}

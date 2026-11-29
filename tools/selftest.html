@@ -14,6 +14,7 @@
 <script src="../site/assets/cases.js"></script>
 <script src="../site/assets/cases2.js"></script>
 <script src="../site/assets/cases3.js"></script>
+<script src="../site/assets/fixes.js"></script>
 <script src="../site/assets/tables.js"></script>
 <script>
 (async function () {
@@ -41,8 +42,8 @@
     // The wording of the cause options must not give the answer away: the right one is never clearly the longest,
     // and no option is a short vague line next to long specific ones.
     for (const q of c.questions) {
-      if (q.id !== 'cause') continue;
-      const L = q.options.map((o) => o.text.length), right = q.options.findIndex((o) => o.correct);
+      if (q.id === 'number') continue;
+      const L = q.options.map((o) => o.text.replace(/`/g, '').length), right = q.options.findIndex((o) => o.correct);
       const others = L.filter((x, i) => i !== right), mx = Math.max(...L);
       if (L[right] > Math.max(...others) + 12) fails.push(`${c.practice ? 'practice ' + c.practice : iso} ${c.tpl.id}: right option is ${L[right]} chars, others at most ${Math.max(...others)}`);
       if (Math.min(...L) < mx * 0.6) fails.push(`${c.practice ? 'practice ' + c.practice : iso} ${c.tpl.id}: options range ${Math.min(...L)}–${mx} chars`);
@@ -50,6 +51,16 @@
     const db = TAI.buildDb(SQL, c);
     const tag = (c.practice ? 'practice ' + c.practice + ' ' + c.level : '#' + c.no) + ` ${iso} ${c.tpl.id} ${c.co.name}`;
     const fail = (m) => fails.push(tag + ': ' + m);
+    // Questions by level (from FIX_FROM, and always in practice): easy 2, medium 3 (+ fix), hard 4 (+ where, + fix).
+    {
+      const ids = c.questions.map((q) => q.id).join(',');
+      const want = !(c.practice || iso >= TAI.FIX_FROM) || c.level === 'easy' || !c.level ? 'cause,number' : c.level === 'medium' ? 'cause,number,fix' : 'cause,where,number,fix';
+      if (ids !== want) fail('questions are ' + ids + ', want ' + want);
+      // a `name` in an option or Maya's reply is a table or column of this case
+      const names = new Set(); for (const tb of c.tables) { names.add(tb.name); for (const col of tb.cols) names.add(col[0]); }
+      for (const q of c.questions) for (const o of q.options) for (const m of (o.text + ' ' + (o.why || '')).matchAll(/`([^`]+)`/g)) if (!names.has(m[1])) fail(q.id + ' option names `' + m[1] + '`, not a table or column');
+      const optIds = c.questions.flatMap((q) => q.options.map((o) => o.id)); if (new Set(optIds).size !== optIds.length) fail('two options share an id (case notes mark options by id)');
+    }
     // Retired types are never dealt again: no daily from ROTATION3_FROM, no listed practice case.
     if (TAI.RETIRED.indexOf(c.tpl.id) >= 0 && (c.practice ? TAI.listed(c.practice) : c.no >= TAI.ROTATION3_FROM)) fail('retired type ' + c.tpl.id + ' is still dealt');
     // The data-flow line names only tables that exist in the case.
