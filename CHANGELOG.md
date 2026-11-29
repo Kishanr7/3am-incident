@@ -7,6 +7,26 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-11-29: The Case #1 frame, and questions by level
+
+### Changed
+- The daily and practice case page uses Case #1's frame on screens 1100 px and wider: the incident channel on the
+  left (a compact panel with everyone's faces, sticky, scrolls on its own), your job, the SQL console, the evidence and
+  the report in the middle, and the checks and the table guide on the right. The chat no longer takes most of the
+  page, and the SQL box is no longer squeezed into the side column. 960–1099 px keeps two columns; phones keep one
+  column, in the same order of work.
+- The number of questions follows the level, from Daily #22 (Mon 30 Nov 2026) and in practice: easy 2 (what caused
+  it, the real number), medium 3 (+ what stops it happening again), hard 4 (+ where along the data flow the numbers
+  first went wrong). Every type has its own options: the real fix, a one-day patch, an alert that only notices
+  afterwards and a fix for a cause that didn't happen; and for hard, the right step and three that only look guilty.
+  Maya explains every wrong pick. Daily #1–#21 keep their two questions, and no case's data or other answers change.
+- The job box lists every question in the report; the line under today's case says how many questions it has.
+
+### Tests
+- `selftest.html`: the questions per level, option lengths for the new questions, every `name` in an option is a
+  real table or column, option ids unique across questions. 1136 cases pass.
+- `sqltips-test.js`: from 1100 px the incident channel sits left of the evidence, and the frame width matches.
+
 ## [1.9.4] - 2026-11-29: Real screenshots
 
 ### Changed
@@ -300,7 +320,8 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 - Daily cases from seven generated case types, a practice library of 100 cases, streaks, the cast, and an installable
   app that works offline.
 
-[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.9.4...HEAD
+[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/Kishanr7/3am-incident/compare/v1.9.4...v1.10.0
 [1.9.4]: https://github.com/Kishanr7/3am-incident/compare/v1.9.3...v1.9.4
 [1.9.3]: https://github.com/Kishanr7/3am-incident/compare/v1.9.2...v1.9.3
 [1.9.2]: https://github.com/Kishanr7/3am-incident/compare/v1.9.1...v1.9.2

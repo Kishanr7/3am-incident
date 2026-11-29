@@ -216,7 +216,7 @@
     const m = practiceMeta(n);
     const c = caseFor(m.iso, { tpl: m.tpl, co: m.co, salt: 'practice-' + n });
     c.practice = n;
-    return applyLevel(c, m.level);
+    return addQuestions(applyLevel(c, m.level), 'practice-' + n);
   }
   /* Daily difficulty follows the week (like a crossword). From LEVEL3_FROM: Sun–Tue easy, Wed–Thu medium,
      Fri–Sat hard. Before that Sunday was medium. Cases before RAMP_START stay exactly as they were published. */
@@ -224,7 +224,27 @@
   const WEEK_LEVEL = ['medium', 'easy', 'easy', 'medium', 'medium', 'hard', 'hard'];
   const levelGen = (iso) => (iso < TAI.LEVEL2_FROM ? 1 : iso < TAI.LEVEL3_FROM ? 2 : 3);
   function dailyLevel(iso) { if (iso < TAI.RAMP_START) return null; const w = dow(iso); return w === 0 && levelGen(iso) >= 3 ? 'easy' : WEEK_LEVEL[w]; }
-  function dailyCase(iso) { const c = caseFor(iso); const l = dailyLevel(iso); return l ? applyLevel(c, l, levelGen(iso)) : c; }
+  /* From FIX_FROM (Daily #22, 30 Nov 2026) the number of questions grows with the level (fixes.js):
+     easy 2: what caused it, the real number;
+     medium 3: + what stops it happening again;
+     hard 4: + where along the data flow the numbers first went wrong (after the cause).
+     The new questions use their own random stream for the option order, so a case's data and its other answers are
+     exactly what they were. Earlier dailies keep their two questions; practice always follows the newest rule. */
+  TAI.FIX_FROM = '2026-11-30';
+  function extraQ(c, id, list, prompt, seed) {
+    const F = (list || {})[c.tpl.id]; if (!F || c.questions.some((q) => q.id === id)) return null;
+    const opts = F.map(([kind, text, why]) => ({ id: id + '_' + kind, text, correct: kind === 'fix', why }));
+    const r = mulberry32(hash(id + '|' + seed));
+    for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+    return { id, prompt, options: opts };
+  }
+  function addQuestions(c, seed) {
+    if (c.level === 'hard') { const q = extraQ(c, 'where', TAI.WHERE, 'Where did the numbers first go wrong?', seed); if (q) c.questions.splice(1, 0, q); }
+    if (c.level === 'medium' || c.level === 'hard') { const q = extraQ(c, 'fix', TAI.FIX, 'What stops it happening again?', seed); if (q) c.questions.push(q); }
+    return c;
+  }
+  TAI.addQuestions = addQuestions;
+  function dailyCase(iso) { const c = caseFor(iso); const l = dailyLevel(iso); const out = l ? applyLevel(c, l, levelGen(iso)) : c; return iso >= TAI.FIX_FROM ? addQuestions(out, iso) : out; }
   // Does a typed or queried number match the real one? Counts must be exact; money within a dollar.
   function matchesAnswer(c, x) { if (!c.answerQ || typeof x !== 'number' || !isFinite(x)) return false; return c.answerQ.money ? Math.abs(x - c.answerQ.value) < 1 : Math.abs(x - c.answerQ.value) < 0.5; }
   TAI.practiceMeta = practiceMeta; TAI.practiceCase = practiceCase; TAI.applyLevel = applyLevel;
