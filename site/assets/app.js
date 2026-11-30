@@ -300,6 +300,7 @@
     if (!S.raw) { const m = S.practice && TAI.practiceMeta(S.practice); S.raw = m ? TAI.caseFor(m.iso, { tpl: m.tpl, co: m.co, salt: 'practice-' + S.practice }) : TAI.caseFor(S.iso); }
     return S.raw.cards.find((x) => x.id === id) || null;
   }
+  const cardOk = (e) => e.t === 'sql' || !!cardById(e.id);
   function entryHtml(e, i) {
     const c = S.c;
     if (e.t === 'card') {
@@ -313,11 +314,9 @@
     if (e.t === 'sql') {
       const at = clockText(START_MIN + STEP_MIN * (i + 1));
       // One line per query; tap it to see the result. Only one is open at a time (the latest result is under Run).
-      const run = ownRun(e.sql), open = openQ === i;
-      const meta = run.err ? 'error' : run.list.map((r) => r.total + (r.total === 1 ? ' row' : ' rows')).join(', ') || 'no result';
-      return `<article class="entry qline${open ? ' open' : ''}" id="e${i}" tabindex="-1"><button class="pin" type="button" data-pin="${i}" aria-pressed="${pinned(i)}" aria-label="Pin to case notes">📌</button><span class="kind">Your query · ${at}</span>
-        <button type="button" class="qsum" data-open="${i}" aria-expanded="${open}" aria-controls="q${i}"><code class="fsql">${esc(oneLine(e.sql, 90))}</code><span class="qmeta">${esc(meta)} · ${open ? 'Hide' : 'Show'}</span></button>
-        ${open ? `<div class="qbody" id="q${i}"><pre class="sql">${esc(e.sql)}</pre>${resultsHtml(run)}${ownTips(e, i, run)}</div>` : ''}</article>`;
+      const run = ownRun(e.sql);
+      return `<article class="entry qrun" id="e${i}" data-q="${i}" tabindex="-1"><button class="pin" type="button" data-pin="${i}" aria-pressed="${pinned(i)}" aria-label="Pin to case notes">📌</button><span class="kind">Your query · ${at}</span>
+        <pre class="sql">${esc(e.sql)}</pre>${verdictHtml(run, at)}${run.err ? '' : resultsHtml(run)}${ownTips(e, i, run)}</article>`;
     }
     if (e.t === 'hint') {
       const card = e.id && cardById(e.id);
@@ -340,7 +339,7 @@
     return `<p class="flow small"><b>Where the number comes from:</b> ${esc(f).replace(/`([^`]+)`/g, '<code>$1</code>')}</p>`;
   }
   function renderCase() {
-    openQ = null;
+    S.active = null;
     const { c, rec } = S;
     document.title = `${S.label} · 3 a.m. Incident`;
     // Alerts fire at 03:12; people start messaging at 08:10, two minutes apart, in the order shown.
@@ -359,30 +358,32 @@
         <div class="case-head"><span class="kicker">${esc(S.label)}${S.daily ? ' · ' + U.fmtDay(c.date) : ''}</span><h1>${esc(caseTitle(c))}</h1></div>
         ${S.vs ? `<p class="scene small vs">🏁 A friend closed this case by <b>${clockText(S.vs.at)}</b> with ${S.vs.n} ${S.vs.n === 1 ? 'query' : 'queries'}. Can you beat that?</p>` : ''}
         </div>
-        <div class="brief"><b>Your job before 9:00</b><ol>${c.questions.map((q) => `<li>${esc(JOB_LINE[q.id] || q.prompt)}</li>`).join('')}</ol>${flowHtml(c)}<p class="small muted">Answer ${c.questions.length === 2 ? 'both' : 'all ' + c.questions.length} in the <b>Report</b>. Each check you run costs 5 minutes.</p>${c.hardNote ? `<p class="lvlnote"><b>${esc(c.hardNote)}</b></p>` : ''}</div>
-        <aside class="chatcol" aria-labelledby="chatTitle"><h2 class="ptitle" id="chatTitle">#incident · ${esc(c.co.name)}</h2><div class="chat">${intro}</div></aside>
-        <div class="main">
-        <div class="feed" id="feed" aria-live="polite"></div>
-        </div>
+        <details class="brief" id="brief" ${rec.timeline.length ? '' : 'open'}><summary><b>Your job before 9:00</b><span class="bsum"> · ${c.questions.length} questions${c.level ? ' · ' + LEVEL_NAME[c.level] : ''} · tap to see them</span></summary><ol>${c.questions.map((q) => `<li>${esc(JOB_LINE[q.id] || q.prompt)}</li>`).join('')}</ol>${flowHtml(c)}<p class="small muted">Answer ${c.questions.length === 2 ? 'both' : 'all ' + c.questions.length} in the <b>Report</b>. Each check you run costs 5 minutes.</p>${c.hardNote ? `<p class="lvlnote"><b>${esc(c.hardNote)}</b></p>` : ''}</details>
+        <aside class="chatcol" aria-labelledby="chatTitle"><h2 class="ptitle" id="chatTitle">#incident · ${esc(c.co.name)}</h2><div class="chat" id="chat">${intro}</div></aside>
+        <section class="main viewer" id="viewer" aria-label="Your SQL and the result">
+          <div class="console">
+            <details class="card own" open>
+              <summary>${c.fillIn ? '🧩 Finish the query that finds the real number' : 'Write your own SQL'} <span class="dbtag">SQLite</span></summary>
+              ${c.fillIn ? '<p class="small" style="margin:6px 0 0">Replace ' + (fillInSql().split('____').length > 2 ? 'both <b>____</b> with the same right value' : '<b>____</b> with the right value') + ', then run it. The checks tell you what goes there. Copy text exactly as the data shows it: <code>\'Abc\'</code> and <code>\'abc\'</code> are different values.</p>' : ''}
+              <div class="ctools"><details class="schemaf"><summary>Tables and columns</summary><div class="schema">${schema}</div></details>
+              ${dialectHtml()}</div>
+              <label class="sr" for="ownSql">Your SQL</label>
+              <textarea id="ownSql" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="SELECT * FROM ${c.tables[0].name} LIMIT 5;">${c.fillIn ? esc(fillInSql()) : ''}</textarea>
+              <div class="row" style="margin-top:8px"><button class="btn" id="runOwn">Run (Ctrl+Enter)</button><span class="small muted">SQLite. Counts as one query.</span></div>
+              <div class="ownout" id="ownOut" role="status" aria-live="polite"></div>
+            </details>
+          </div>
+          <p class="vempty" id="vempty">Tap a check, or run your SQL: the result shows here, one at a time. What you already ran stays in the list of checks, where you can show it again for free.</p>
+          <div class="feed" id="feed" aria-live="polite"></div>
+        </section>
 
         <section id="investigate" class="side">
           <h2>What do you want to check?</h2>
           <div class="picks" id="picks"></div>
+          <div class="qhist" id="qhist" hidden></div>
           <details class="card tables" style="margin-top:10px"><summary>🗂️ What’s in the database (${c.tables.length} tables, SQLite)</summary>${tablesHtml}</details>
         </section>
 
-        <section class="console" aria-label="SQL console">
-          <details class="card own" ${c.fillIn || c.level === 'hard' ? 'open' : ''}>
-            <summary>${c.fillIn ? '🧩 Finish the query that finds the real number' : 'Write your own SQL'} <span class="dbtag">SQLite</span></summary>
-            ${c.fillIn ? '<p class="small" style="margin:6px 0 0">Replace ' + (fillInSql().split('____').length > 2 ? 'both <b>____</b> with the same right value' : '<b>____</b> with the right value') + ', then run it. The checks tell you what goes there. Copy text exactly as the data shows it: <code>\'Abc\'</code> and <code>\'abc\'</code> are different values.</p>' : ''}
-            <div class="schema">${schema}</div>
-            ${dialectHtml()}
-            <label class="sr" for="ownSql">Your SQL</label>
-            <textarea id="ownSql" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="SELECT * FROM ${c.tables[0].name} LIMIT 5;">${c.fillIn ? esc(fillInSql()) : ''}</textarea>
-            <div class="row" style="margin-top:8px"><button class="btn" id="runOwn">Run (Ctrl+Enter)</button><span class="small muted">SQLite. Counts as one query.</span></div>
-            <div class="ownout" id="ownOut" role="status" aria-live="polite"></div>
-          </details>
-        </section>
 
         <section class="report" id="report" aria-labelledby="reportTitle"></section>
       </div>
@@ -398,7 +399,10 @@
       </aside>`;
 
     const feed = document.getElementById('feed');
-    feed.innerHTML = rec.timeline.map(entryHtml).join('');
+    feed.innerHTML = rec.timeline.map((e, i) => (e.t === 'hint' ? '' : entryHtml(e, i))).join('');
+    document.getElementById('chat').insertAdjacentHTML('beforeend', rec.timeline.map((e, i) => (e.t === 'hint' ? entryHtml(e, i) : '')).join(''));
+    let last = null; rec.timeline.forEach((e, i) => { if (e.t !== 'hint' && cardOk(e)) last = i; });
+    setActive(last);
     renderPicks(); renderReport(); updateBar(); updateNotesBtn();
     document.getElementById('runOwn').onclick = runOwn;
     document.getElementById('ownSql').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runOwn(); } });
@@ -497,6 +501,15 @@
     return tips.length ? `<div class="tips">${tips.map((t) => `<p>${t}</p>`).join('')}</div>` : '';
   }
 
+  // Pass or fail for one run of your SQL. Only the fill-in query (easy and medium) says whether the real number is in
+  // the result; on hard, finding it is the job, so the result is shown as it is.
+  function verdictHtml(run, at) {
+    const rows = run.list.some((r) => r.values.length);
+    return run.err ? `<p class="verdict bad">❌ SQL error: ${esc(run.err)}</p>`
+      : !S.c.fillIn ? `<p class="verdict">Ran at ${at}. The result is below.</p>`
+      : runHit(run) ? `<p class="verdict ok">✅ That returns the real number. Put it in the Report.</p>`
+      : `<p class="verdict bad">❌ ${rows ? 'It ran, but that is not the real number yet.' : 'It ran, but returned no rows.'} Check what goes in the blank against the checks.</p>`;
+  }
   function ran(id) { return S.rec.timeline.some((e) => e.t === 'card' && e.id === id); }
   function pawTarget() { const h = S.rec.timeline.filter((e) => e.t === 'hint' && e.id); const last = h[h.length - 1]; return last && !ran(last.id) ? last.id : null; }
 
@@ -504,28 +517,49 @@
     const paw = pawTarget();
     document.getElementById('picks').innerHTML = S.c.cards.map((card) => {
       const done = ran(card.id);
-      return `<button class="qc ${done ? 'done' : ''} ${paw === card.id ? 'paw' : ''}" data-id="${card.id}" ${done ? 'aria-disabled="true"' : ''}><span class="kind">${esc(card.kind)}</span><span class="t">${esc(card.title)}</span></button>`;
+      const showing = done && S.active != null && (S.rec.timeline[S.active] || {}).id === card.id && S.rec.timeline[S.active].t === 'card';
+      return `<button class="qc ${done ? 'done' : ''} ${showing ? 'showing' : ''} ${paw === card.id ? 'paw' : ''}" data-id="${card.id}" ${done ? `aria-pressed="${showing}" title="Checked: tap to show it again (free)"` : ''}><span class="kind">${esc(card.kind)}</span><span class="t">${esc(card.title)}</span></button>`;
     }).join('');
     document.querySelectorAll('.qc').forEach((b) => { b.onclick = () => runCard(b.dataset.id); });
   }
 
-  // Which of your own queries is open in the evidence feed (one at a time; not saved).
-  let openQ = null;
-  function openQuery(i) {
-    const prev = openQ; openQ = i;
-    for (const k of [prev, i]) { if (k == null) continue; const el = document.getElementById('e' + k), e = S.rec.timeline[k]; if (el && e) el.outerHTML = entryHtml(e, k); }
+  /* The middle shows ONE result, under your SQL: whatever you ran last, or what you pick again on the right (a
+     checked check, or a line in Your queries). The page never grows with old results.
+     reveal: make sure the result is on screen, moving the page as little as possible (on phones the checks sit
+     below it). Your own Run never reveals: the page stays still and the result sits right under the button. */
+  function setActive(i, reveal) {
+    S.active = i;
+    document.querySelectorAll('#feed .entry').forEach((el) => el.classList.toggle('active', el.id === 'e' + i));
+    const empty = document.getElementById('vempty'); if (empty) empty.hidden = i != null;
+    renderPicks(); renderHist();
+    const el = i == null ? null : document.getElementById('e' + i);
+    if (reveal && el) {
+      const r = el.getBoundingClientRect(), bar = (document.querySelector('.bar') || { offsetHeight: 0 }).offsetHeight, room = innerHeight - bar - 8;
+      const by = r.top < 8 ? r.top - 8 : r.bottom > room ? Math.min(r.bottom - room, r.top - 8) : 0;
+      if (by) window.scrollBy({ top: by, behavior: 'smooth' });
+    }
   }
-  // Adds an entry to the evidence feed. Checks and hints scroll to it. Queries run from a box (stay = an element
-  // in that box) keep the page where it is: the result shows beside the Run button, and the feed only grows.
+  // Your queries, in the right column: one line each; tap one to show its result again.
+  function renderHist() {
+    const box = document.getElementById('qhist'); if (!box) return;
+    const qs = S.rec.timeline.map((e, i) => ({ e, i })).filter((x) => x.e.t === 'sql');
+    box.hidden = !qs.length;
+    box.innerHTML = qs.length ? `<h3>Your queries (${qs.length})</h3><ol>${qs.map(({ e, i }) => { const run = ownRun(e.sql); const meta = run.err ? 'error' : run.list.map((r) => r.total + (r.total === 1 ? ' row' : ' rows')).join(', ') || 'no result';
+      return `<li><button type="button" class="qh${S.active === i ? ' on' : ''}" data-show="${i}" aria-pressed="${S.active === i}"><code>${esc(oneLine(e.sql, 70))}</code><span class="qmeta">${clockText(START_MIN + STEP_MIN * (i + 1))} · ${esc(meta)}</span></button></li>`; }).join('')}</ol>` : '';
+  }
+  // Adds a step: a check or a query becomes the one result shown under your SQL; a hint goes to the chat. Queries run
+  // from a box (stay = an element in that box) keep the page where it is; checks move it only to show the whole result.
   function push(e, stay) {
     if (S.rec.solved) e.after = true;
     S.rec.timeline.push(e); save();
     const i = S.rec.timeline.length - 1;
     const y0 = stay && stay.getBoundingClientRect().top;
-    document.getElementById('feed').insertAdjacentHTML('beforeend', entryHtml(e, i));
+    const brief = document.getElementById('brief'); if (brief && brief.open && !stay) brief.open = false;
+    document.getElementById(e.t === 'hint' ? 'chat' : 'feed').insertAdjacentHTML('beforeend', entryHtml(e, i));
     const el = document.getElementById('e' + i);
+    if (e.t === 'hint') showInChat(el);
+    else setActive(i, !stay);
     if (stay) keepAt(stay, y0);
-    else { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.focus({ preventScroll: true }); }
     updateBar();
     return i;
   }
@@ -537,8 +571,14 @@
     if (box && box.scrollHeight > box.clientHeight && Math.abs(off()) > 0.5) box.scrollTop += off();
     if (Math.abs(off()) > 0.5) window.scrollTo({ top: window.scrollY + off(), behavior: 'instant' });
   }
+  // Byte speaks in the incident channel. On wide screens the channel scrolls by itself; on phones the page goes to him.
+  function showInChat(el) {
+    const col = el.closest('.chatcol');
+    if (col && getComputedStyle(col).position === 'sticky') col.scrollTop = col.scrollHeight;
+    else el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
   function runCard(id) {
-    if (ran(id)) { const idx = S.rec.timeline.findIndex((e) => e.t === 'card' && e.id === id); document.getElementById('e' + idx).scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (ran(id)) { setActive(S.rec.timeline.findIndex((e) => e.t === 'card' && e.id === id), true); return; }
     push({ t: 'card', id }); renderPicks();
   }
   function runOwn() {
@@ -552,12 +592,9 @@
     // whether the real number is in the result; on hard, finding it is the job, so the result is shown as it is.
     const at = clockText(START_MIN + STEP_MIN * (i + 1));
     const rows = run.list.some((r) => r.values.length);
-    const verdict = run.err ? `<p class="verdict bad">❌ SQL error: ${esc(run.err)}</p>`
-      : !S.c.fillIn ? `<p class="verdict">Ran at ${at}.</p>`
-      : runHit(run) ? `<p class="verdict ok">✅ That returns the real number. Put it in the Report.</p>`
-      : `<p class="verdict bad">❌ ${rows ? 'It ran, but that is not the real number yet.' : 'It ran, but returned no rows.'} Check what goes in the blank against the checks.</p>`;
+    const verdict = verdictHtml(run, at, rows);
     out.style.minHeight = out.offsetHeight + 'px'; // never shrinks between runs, so a panel scrolled to its end can't jump
-    out.innerHTML = verdict + (run.err ? '' : resultsHtml(run)) + ownTips(S.rec.timeline[i], i, run) + `<p class="small muted">Saved in your evidence at ${at} (tap it there to see this again).</p>`;
+    out.innerHTML = verdict;
     keepAt(btn, y0);
     if (checkStar(sql) && S.rec.solved) { const rp = document.getElementById('report'), y1 = rp.getBoundingClientRect().top; rp.style.minHeight = rp.offsetHeight + 'px'; renderReport(); keepAt(document.getElementById('report'), y1); }
   }
@@ -681,13 +718,12 @@
     if (pin) { const n = notes(); const i = Number(pin.dataset.pin); const k = n.pins.indexOf(i); if (k < 0) n.pins.push(i); else n.pins.splice(k, 1); save(); pin.setAttribute('aria-pressed', String(k < 0)); updateNotesBtn(); if (!document.getElementById('notes').hidden) renderNotes(); toast(k < 0 ? 'Pinned to notes' : 'Unpinned'); return; }
     const un = t.closest('[data-unpin]');
     if (un) { const n = notes(); const i = Number(un.dataset.unpin); n.pins = n.pins.filter((x) => x !== i); save(); const pb = document.querySelector(`[data-pin="${i}"]`); if (pb) pb.setAttribute('aria-pressed', 'false'); renderNotes(); return; }
-    const op = t.closest('[data-open]');
-    if (op) { const i = Number(op.dataset.open); const y0 = op.getBoundingClientRect().top; openQuery(openQ === i ? null : i); const b = document.querySelector(`[data-open="${i}"]`); if (b) { keepAt(b, y0); b.focus({ preventScroll: true }); } return; }
+    const sh = t.closest('[data-show]');
+    if (sh) { setActive(Number(sh.dataset.show), true); return; }
     const more = t.closest('[data-more]');
     if (more) { const box = more.closest('.qtbl'); if (box) { box.classList.add('all'); more.remove(); } return; }
     const go = t.closest('[data-goto]');
-    if (go && S.rec.timeline[go.dataset.goto] && S.rec.timeline[go.dataset.goto].t === 'sql') openQuery(Number(go.dataset.goto));
-    if (go) { const el = document.getElementById('e' + go.dataset.goto); if (!floating()) setNotesOpen(false); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.focus({ preventScroll: true }); } }
+    if (go) { const i = Number(go.dataset.goto); if (!floating()) setNotesOpen(false); if (document.getElementById('e' + i)) setActive(i, true); }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S && !document.querySelector('dialog[open]')) { const p = document.getElementById('notes'); if (p && !p.hidden) setNotesOpen(false); } });
   // Answers ruled out in the notes look ruled out in the report too (the player can still pick them).
@@ -918,9 +954,9 @@
       { art: `<div class="tmock"><div class="msg alert">${av('alert')}<div class="bubble"><span class="name">#data-alerts · 03:12</span>Orders: −35% vs normal. All jobs: SUCCESS.</div></div><div class="msg">${av('maya')}<div class="bubble"><span class="name">Maya · 08:10</span>Is this real, or is the dashboard lying?</div></div></div>`,
         title: 'Something looks wrong', text: 'Each morning a number on the dashboard looks off, and your boss Maya wants to know why before the 9:00 meeting.' },
       { art: `<div class="tmock"><div class="tpick"><span>Logs</span>When did each source’s data arrive?</div><div class="tpick"><span>Raw data</span>Orders for yesterday, by source</div><div class="tclock">🕗 Each check: +5 min · 📝 Notes keep track · 🐾 Byte hints</div></div>`,
-        title: 'Tap to check the data', text: 'Pick what to look at. Each check runs a real SQL query on a small, made-up SQLite database. No typing needed.' },
+        title: 'Tap to check the data', text: 'Pick what to look at. Each check runs a real SQL query on a small, made-up SQLite database. You can write your own SQL too.' },
       { art: `<div class="tmock"><div class="topt">The iOS data arrived late, after the nightly job ran</div><div class="topt on">✓ Real orders: 674</div><div class="tclock">🔥 New case every day · keep your streak</div></div>`,
-        title: 'Tell Maya what happened', text: 'Choose the cause and the real number. Get it right before 9:00. A new case comes every day, plus ' + TAI.PRACTICE_COUNT + ' practice cases.' },
+        title: 'Tell Maya what happened', text: 'Answer what caused it and the real number (medium and hard days ask a little more). Get it right before 9:00. A new case comes every day, plus ' + TAI.PRACTICE_COUNT + ' practice cases.' },
     ];
     const onCase = () => /^#\/(daily|practice)\//.test(location.hash); // a case link, even while it loads
     const dlg = document.createElement('dialog');

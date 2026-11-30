@@ -30,6 +30,11 @@ const SETUPS = [
       // run two checks, pin the first
       await tap('#picks button >> nth=0'); await p.waitForTimeout(150);
       await tap('#picks button >> nth=1'); await p.waitForTimeout(150);
+      // the middle shows one result: show the first check again (free) from the checks list, then pin it
+      const qBefore = await p.textContent('#qn');
+      await tap('#picks button >> nth=0'); await p.waitForTimeout(150);
+      if ((await p.locator('#feed .entry.active').getAttribute('id')) !== 'e0') bugs.push('tapping a checked check did not show its result again');
+      if ((await p.textContent('#qn')) !== qBefore) bugs.push('showing a checked check again cost a query');
       await tap('#e0 .pin'); await p.waitForTimeout(100);
       if ((await p.getAttribute('#e0 .pin', 'aria-pressed')) !== 'true') bugs.push('pin did not stick');
       if ((await p.textContent('#notesN')).trim() !== '1') bugs.push('badge not 1 after a pin');

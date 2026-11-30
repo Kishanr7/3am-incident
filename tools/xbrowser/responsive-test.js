@@ -88,7 +88,7 @@ async function check(p, label, touch, bugs) {
         const side = await p.evaluate(() => { const s = document.getElementById('investigate'); const st = getComputedStyle(s); return st.position === 'sticky' ? Math.round(s.getBoundingClientRect().height - (innerHeight - 90)) : 0; });
         if (side > 4) bugs.push(`case: side panel is ${side}px taller than the screen`);
         // Notes open
-        await p.locator('.pin').first().click().catch(() => {}); await p.click('#notesBtn'); await sleep(300);
+        await p.locator('#feed .entry.active .pin').click().catch(() => {}); await p.click('#notesBtn'); await sleep(300);
         await check(p, 'case+notes', touch, bugs); await shot('notes');
         await p.click('#notesMin').catch(() => {}); await sleep(250);
         // Report, wrong answer, then solved screen
