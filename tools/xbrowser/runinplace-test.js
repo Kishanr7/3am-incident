@@ -59,7 +59,8 @@ const EASY = 1, HARD = 76, STAR = 2; // practice cases: easy (fill-in), hard (fr
       await open(HARD); s = await answer(HARD);
       [a, z, out] = await runOwn(s.right); still('hard, own SQL', a, z);
       if (/✅|real number/.test(out)) bugs.push('hard case says whether the number is right: ' + out.slice(0, 80));
-      if (!(await p.locator('#ownOut table').count())) bugs.push('hard: result table not shown under Run');
+      if (!(await p.locator('#feed .entry.active table').count())) bugs.push('hard: result table not shown under Run');
+      { const gap = await p.evaluate(() => document.querySelector('#feed .entry.active').getBoundingClientRect().top - document.getElementById('runOwn').getBoundingClientRect().bottom); if (gap < 0 || gap > 120) bugs.push('the result is not right under Run: ' + Math.round(gap) + ' px away'); }
 
       await p.goto(BASE + '#/practice/' + STAR); await p.waitForSelector('#starRun', { state: 'attached' }); await p.waitForTimeout(300);
       s = await answer(STAR);

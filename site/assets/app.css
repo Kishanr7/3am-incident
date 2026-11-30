@@ -325,8 +325,7 @@ button.pcard{cursor:pointer}
   .home>.hside>h2:first-child{margin-top:8px}
   .home>.hfoot{grid-area:foot}
   .wrap.case,.bar .wrap{max-width:var(--page);padding-left:24px;padding-right:24px}
-  .wrap.case{display:grid;grid-template-columns:minmax(0,1fr) var(--side);column-gap:var(--gap);grid-template-areas:"head head" "job side" "chat side" "own side" "main side" "report side";align-items:start}
-  .case .console{grid-area:own;min-width:0}
+  .wrap.case{display:grid;grid-template-columns:minmax(0,1fr) var(--side);column-gap:var(--gap);grid-template-areas:"head head" "job side" "chat side" "main side" "report side";align-items:start}
   .case .chead{grid-area:head}
   .case .brief{grid-area:job;min-width:0}
   .case .chatcol{grid-area:chat;min-width:0}
@@ -344,7 +343,7 @@ button.pcard{cursor:pointer}
 @media (min-width:1100px){
   :root{--cpage:1480px}
   .wrap.case,.cbar .wrap{max-width:var(--cpage)}
-  .wrap.case{grid-template-columns:var(--chatw) minmax(0,1fr) var(--side);column-gap:24px;grid-template-areas:"head head head" "chat job side" "chat own side" "chat main side" "chat report side"}
+  .wrap.case{grid-template-columns:var(--chatw) minmax(0,1fr) var(--side);column-gap:24px;grid-template-areas:"head head head" "chat job side" "chat main side" "chat report side"}
   .case .console .own textarea{min-height:130px}
   .case .chatcol{position:sticky;top:12px;max-height:calc(100vh - 100px);overflow:auto;align-self:start}
   .case .chatcol .chat{gap:8px}
@@ -452,3 +451,36 @@ table.dlt code{font-family:var(--mono);font-size:.76rem;overflow-wrap:anywhere}
 @media (max-width:440px){#qn .lbl,#hintBtn .lbl,#notesBtn .lbl{display:none}#qn .qi{display:inline}.bar .wrap{gap:6px}}
 @media (min-width:300px) and (max-width:440px){.bar .wrap{flex-wrap:nowrap}.bar .btn{padding:10px 12px}}
 @media (max-width:360px){.bar .wrap{gap:4px;padding-left:10px;padding-right:10px}.bar .btn{padding:9px 10px}.bar .pill{padding:4px 7px}}
+/* ---------- the middle: your SQL, and ONE result under it (Case #1's console) ---------- */
+.viewer{min-width:0}
+.viewer .console{margin:0 0 10px}
+.viewer .console .own{margin:0}
+.viewer .own textarea{min-height:120px}
+#feed .entry:not(.active){display:none}
+#feed{margin-top:0}
+.vempty{margin:0 0 12px;padding:14px 16px;border:1px dashed var(--line);border-radius:14px;color:var(--mute);font-size:.9rem}
+.entry.qrun pre.sql{margin:6px 0 8px}
+.entry.qrun .verdict{margin:0 0 8px}
+details.schemaf{margin:6px 0 0}
+details.schemaf>summary{cursor:pointer;font-size:.86rem;color:var(--mute)}
+/* a long result scrolls inside its card, so the whole card fits on a laptop screen */
+@media (min-width:960px){#feed .entry .tbl{max-height:max(220px,calc(100vh - 470px));overflow:auto}}
+/* the right column keeps what you already ran: checked checks reopen for free, and Your queries */
+.qc.showing{border-color:var(--accent);opacity:1}
+.qhist{margin:12px 0 0}
+.qhist h3{font-size:.95rem;margin:0 0 6px}
+.qhist ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.qhist .qh{display:flex;flex-direction:column;gap:2px;width:100%;min-height:40px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer}
+.qhist .qh:hover,.qhist .qh.on{border-color:var(--accent)}
+.qhist .qh code{font:12px/1.35 var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qhist .qh .qmeta{font-size:.75rem;color:var(--mute)}
+/* the job box folds to one line once you have started */
+details.brief>summary{cursor:pointer}
+details.brief .bsum{color:var(--mute);font-size:.85rem}
+details.brief[open] .bsum{display:none}
+/* the two help folds above the SQL box share one line until one is opened */
+.ctools{display:flex;flex-wrap:wrap;gap:0 18px;align-items:flex-start;margin:4px 0 6px}
+.ctools>details{margin:0}
+.ctools>details[open]{flex-basis:100%}
+.ctools>details.dialect{margin:0}
+.ctools>details>summary{font-size:.86rem;color:var(--mute);min-height:32px;display:flex;align-items:center}

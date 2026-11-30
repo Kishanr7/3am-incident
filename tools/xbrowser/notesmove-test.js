@@ -74,7 +74,7 @@ const WAIT = 400; // longer than the 220 ms shrink/grow animation
         if (await p.evaluate(() => getComputedStyle(document.getElementById('notes')).resize) !== 'both') bugs.push('notes cannot be resized');
       } else {
         // phones: jumping to pinned evidence tucks the notes away so the evidence is visible
-        await tap('#feed .pin >> nth=0'); await p.waitForTimeout(100);
+        await tap('#feed .entry.active .pin'); await p.waitForTimeout(100);
         await p.evaluate(() => { document.getElementById('notesBody').scrollTop = 1e5; });
         await tap('[data-goto] >> nth=0'); await p.waitForTimeout(1500);
         if (!(await p.locator('#notes').isHidden())) bugs.push('jumping to pinned evidence should minimize the notes on phones');

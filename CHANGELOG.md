@@ -7,6 +7,29 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-11-30: One result at a time
+
+### Changed
+- The middle of a case is Case #1's console: your SQL on top and, right under Run, one result: whatever you ran last,
+  a check or your own query. Results no longer pile up in a feed that pushes the page down. Measured on the live
+  build before this change, each check scrolled the page 300–875 px to its result and the page grew about 300 px
+  per check; now checks after the first move the page 0 px at 1366×768, 1440×900, 1920×1080 and on an iPad, and
+  the page stays the same length (the first check may move it once so the whole result is on screen).
+- Everything already run lives in the right column: a checked check shows its result again when tapped (free), and
+  "Your queries" lists your own queries, one line each; tap one to show its result again. The pass or fail line for
+  your query stays under Run, so the page doesn't move when you run it.
+- The job box folds to one line ("Your job before 9:00 · 3 questions · Medium") after your first check or query.
+  The SQL box's two help folds (tables and columns, other SQL dialects) share one line.
+- Byte's hints appear in the incident channel on the left, where the team talks.
+- A long result scrolls inside its card on laptops, so the whole card fits on the screen.
+- The first-visit tour no longer says "No typing needed" (medium and hard ask you to type the number) or "Choose the
+  cause and the real number" (medium and hard ask more since v1.10.0).
+
+### Tests
+- `runinplace-test.js`: the result sits right under Run. `sqltips-test.js`: one result shown at a time, Your
+  queries lists every query and shows the one you tap. `notes-test.js`: tapping a checked check shows its result
+  again without costing a query.
+
 ## [1.10.0] - 2026-11-29: The Case #1 frame, and questions by level
 
 ### Changed
@@ -320,7 +343,8 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 - Daily cases from seven generated case types, a practice library of 100 cases, streaks, the cast, and an installable
   app that works offline.
 
-[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/Kishanr7/3am-incident/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/Kishanr7/3am-incident/compare/v1.9.4...v1.10.0
 [1.9.4]: https://github.com/Kishanr7/3am-incident/compare/v1.9.3...v1.9.4
 [1.9.3]: https://github.com/Kishanr7/3am-incident/compare/v1.9.2...v1.9.3
