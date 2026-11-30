@@ -151,7 +151,7 @@
     app.innerHTML = `
       <div class="wrap home">
         <div class="top">
-          <a class="logo" href="#/">${MOON}<span>3 a.m. Incident</span></a>
+          <a class="logo" href="./" data-home>${MOON}<span>3 a.m. Incident</span></a>
           <button class="pill theme" id="themeBtn" aria-label="Switch light or dark mode">${themeIcon()}</button>
           <button class="pill" id="statsBtn" aria-label="Your stats. Current streak ${st.current}${st.covered.length ? ', including ' + st.covered.length + ' missed ' + (st.covered.length === 1 ? 'day' : 'days') + ' covered by Byte' : ''}"${st.covered.length ? ` title="Streak ${st.current} · Byte covered ${st.covered.map(U.fmtDay).join(', ')}"` : ''}>🔥 ${st.current}${st.covered.length ? '<span class="cov" aria-hidden="true">🐾</span>' : ''}</button>
         </div>
@@ -257,8 +257,8 @@
   }
   function openCase(kind, id) {
     const t = today();
-    if (kind === 'daily' && (id < TAI.EPOCH || id > t)) { location.hash = '#/'; return; }
-    if (kind === 'practice' && !(id >= 1 && id <= TAI.PRACTICE_COUNT)) { location.hash = '#/'; return; }
+    if (kind === 'daily' && (id < TAI.EPOCH || id > t)) { goHome(true); return; }
+    if (kind === 'practice' && !(id >= 1 && id <= TAI.PRACTICE_COUNT)) { goHome(true); return; }
     app.innerHTML = '<div class="wrap"><div class="loading" role="status">Waking up the warehouse…</div></div>';
     const token = openCase.token;
     loadSql().then(() => {
@@ -354,7 +354,7 @@
     app.innerHTML = `
       <div class="wrap case">
         <div class="chead">
-        <div class="top"><a class="back" href="#/" aria-label="Home">←</a><a class="logo" href="#/">${MOON}<span>3 a.m. Incident</span></a><button class="pill theme" id="themeBtn" aria-label="Switch light or dark mode">${themeIcon()}</button></div>
+        <div class="top"><a class="back" href="./" data-home aria-label="Home">←</a><a class="logo" href="./" data-home>${MOON}<span>3 a.m. Incident</span></a><button class="pill theme" id="themeBtn" aria-label="Switch light or dark mode">${themeIcon()}</button></div>
         <div class="case-head"><span class="kicker">${esc(S.label)}${S.daily ? ' · ' + U.fmtDay(c.date) : ''}</span><h1>${esc(caseTitle(c))}</h1></div>
         ${S.vs ? `<p class="scene small vs">🏁 A friend closed this case by <b>${clockText(S.vs.at)}</b> with ${S.vs.n} ${S.vs.n === 1 ? 'query' : 'queries'}. Can you beat that?</p>` : ''}
         </div>
@@ -855,7 +855,7 @@
         </div>
         <p class="small muted" style="margin:0">${daily ? '' : S.practice ? 'Practice case: it doesn’t count towards your streak.' : 'Archive case: streaks only count on the day.'}</p>
         ${vsResult()}
-        <div class="row">${canShare() ? '<button class="btn primary" id="shareBtn" type="button">Share</button><button class="btn" id="copy" type="button">Copy</button>' : '<button class="btn primary" id="copy" type="button">Copy result</button>'}${next}<a class="btn" href="#/">Home</a></div>
+        <div class="row">${canShare() ? '<button class="btn primary" id="shareBtn" type="button">Share</button><button class="btn" id="copy" type="button">Copy</button>' : '<button class="btn primary" id="copy" type="button">Copy result</button>'}${next}<a class="btn" href="./" data-home>Home</a></div>
         <details class="sharebox"><summary>What you’ll share</summary>
           <div class="share" id="shareText">${esc(shareText())}</div>
           <p class="small muted" style="margin:6px 0 0">Each square is one step: 🟦 a key check · ⬜ another check · 🟪 your own SQL · 🐾 a hint from Byte${rec.star ? ' · ⭐ proved with SQL' : ''}. Your friend gets a link to beat your time.</p>
@@ -991,7 +991,12 @@
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#howBtn')) showTour(); });
 
   // ---------------- router ----------------
+  /* The home page's address has no #: https://…/ rather than https://…/#/. Old links with #/ still work and are
+     tidied on arrival. Cases keep their #/daily/… and #/practice/… addresses, so links already shared still open. */
+  const homeUrl = () => location.pathname + location.search;
+  function goHome(replace) { if (location.hash) history[replace ? 'replaceState' : 'pushState'](null, '', homeUrl()); route(); }
   function route() {
+    if (location.hash === '#/' || location.hash === '#') history.replaceState(null, '', homeUrl());
     if (S && S.db) { S.db.close(); S = null; }
     openCase.token = (openCase.token || 0) + 1;
     const m = location.hash.match(/^#\/daily\/(\d{4}-\d{2}-\d{2})(?:\?|$)/);
@@ -1002,10 +1007,13 @@
     else renderHome();
   }
   window.addEventListener('hashchange', route);
+  // Back or Forward to the home page (no #, so no hashchange fires)
+  window.addEventListener('popstate', () => { if (!location.hash && (S || !document.getElementById('howBtn'))) route(); });
   // In-app links (#/...) navigate here instead of relying on the browser's default link action: in WebKit tests a tap
   // on a practice tile sometimes delivered the click but never changed the address. New-tab clicks keep the default.
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // no button check: a tap's click can report a non-zero button in WebKit
+    const home = e.target.closest && e.target.closest('a[data-home]'); if (home && !home.target) { e.preventDefault(); goHome(); return; }
     const a = e.target.closest && e.target.closest('a[href^="#/"]'); if (!a || a.target) return;
     e.preventDefault();
     const h = a.getAttribute('href'); if (location.hash !== h) location.hash = h;
