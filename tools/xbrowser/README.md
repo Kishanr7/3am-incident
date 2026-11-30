@@ -21,12 +21,13 @@ python -m http.server 8767 --directory ../..      # in another terminal
 node xtest.js http://localhost:8767/site/          # about 10 minutes; screenshots in shots/
 node offline-test.js                               # loads the site, switches the server off, plays a case
 node notes-test.js http://localhost:8767/site/     # case notes drawer on 6 setups
-node sqltips-test.js http://localhost:8767/site/   # own-SQL tips, several statements, 10-row cap, one-line queries in the feed, wide-screen layout on 9 setups
+node sqltips-test.js http://localhost:8767/site/   # own-SQL tips, several statements, 10-row cap, one result at a time, Your queries on the right, wide-screen layout on 9 setups
 node newtypes-test.js http://localhost:8767/site/  # Daily #12–#22 on a fake clock: all 11 case types, new cast, 10-card deck, 8 setups
 node notesmove-test.js http://localhost:8767/site/ # notes: minimize into the Notes button, reopen in place, drag, arrow keys, remembered position, 8 setups
 node streakui-test.js http://localhost:8767/site/  # a missed day covered by Byte is shown on the week, the streak button and in words, 8 setups
-node runinplace-test.js http://localhost:8767/site/ # Run on your own query or the bonus query keeps the page still; pass/fail shows under Run, 10 setups
+node runinplace-test.js http://localhost:8767/site/ # Run on your own query or the bonus query keeps the page still; pass/fail and the result show right under Run, 10 setups
 node hints-test.js http://localhost:8767/site/   # four wrong numbers on a medium and a hard case: one more hint from Byte each time, never the full answer query, then the right number solves it; 11 setups
+node home-url-test.js http://localhost:8767/site/ # the home address has no #; old #/ links tidied; logo, back arrow, Back/Forward; Chrome, WebKit, iPhone
 node stats-test.js                                 # visit counts (GoatCounter stubbed, never real), privacy page, 404, CSP from site/_headers, SEO files; 8 setups. Pass a deploy-preview or live URL to test there
 node perf-test.js https://3am-incident-kish.netlify.app/  # page speed like Lighthouse mobile (Pixel 7, 4x CPU, slow 4G): FCP, LCP, CLS, KB; first and repeat visit
 node responsive-test.js http://localhost:8767/site/ [--shots] # every screen at 26 sizes (280 px to 4K, short landscape) in Chrome + 8 in WebKit: no sideways scroll, nothing off screen, 32 px+ tap targets on touch, nothing under the bottom bar

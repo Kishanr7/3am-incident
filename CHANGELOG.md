@@ -7,6 +7,19 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-11-30: A clean home address
+
+### Changed
+- The home page’s address no longer ends in `#/`: the logo, the back arrow and the Home button go to
+  `https://3am-incident-kish.netlify.app/`, and old links with `#/` are tidied when they open. Cases keep their
+  `#/daily/…` and `#/practice/…` addresses, so links already shared still work. Back and Forward work as before.
+- Search engines: the home page, Case #1 and the privacy page say they may be indexed with a large preview image and
+  full snippets (`<meta name="robots">`).
+
+### Tests
+- `home-url-test.js`: the home address has no #, old #/ links are tidied, the logo, back arrow, Back and Forward
+  work, a future daily falls back home (Chrome, WebKit, iPhone).
+
 ## [1.11.0] - 2026-11-30: One result at a time
 
 ### Changed
@@ -343,7 +356,8 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 - Daily cases from seven generated case types, a practice library of 100 cases, streaks, the cast, and an installable
   app that works offline.
 
-[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.11.0...HEAD
+[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.11.1...HEAD
+[1.11.1]: https://github.com/Kishanr7/3am-incident/compare/v1.11.0...v1.11.1
 [1.11.0]: https://github.com/Kishanr7/3am-incident/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/Kishanr7/3am-incident/compare/v1.9.4...v1.10.0
 [1.9.4]: https://github.com/Kishanr7/3am-incident/compare/v1.9.3...v1.9.4
