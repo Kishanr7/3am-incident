@@ -182,8 +182,9 @@
      v1 (before LEVEL2_FROM): easy = key checks + one red herring; medium = every check, type the number;
         hard = two checks hidden.
      v2 (from LEVEL2_FROM): medium also hides one of the usual checks, hard hides three.
-     v3 (from LEVEL3_FROM): easy no longer has a check that prints the real number; it gets the fill-in query that
-        medium has, and two red herrings; Sunday becomes easy, so a week is 3 easy, 2 medium, 2 hard. */
+     v3 (from LEVEL3_FROM): easy no longer has a check that prints the real number; it says pass or fail on Run, as
+        medium does, and two red herrings; Sunday becomes easy, so a week is 3 easy, 2 medium, 2 hard.
+     From v1.12.0 no level hands over a fill-in query: everyone writes their own SQL (sayHit = pass or fail on Run). */
   TAI.LEVEL2_FROM = '2026-11-23';
   TAI.LEVEL3_FROM = '2026-11-24';
   const NEWEST = 3;
@@ -194,11 +195,11 @@
     if (level === 'easy') {
       const herrings = c.cards.filter((x) => !x.key).slice(0, gen >= 3 ? 2 : 1);
       c.cards = c.cards.filter((x) => x.key || herrings.indexOf(x) >= 0);
-      if (gen >= 3) { fixCards(c); c.fillIn = true; c.hardNote = 'Easy case: pick the answers from the options. No check shows the real number by itself: finish the 🧩 query under the checks to find it.'; }
+      if (gen >= 3) { fixCards(c); c.sayHit = true; c.hardNote = 'Easy case: pick the answers from the options. No check shows the real number by itself: write a short query in the SQL box to find it.'; }
       return c;
     }
     c.typed = true;
-    if (level === 'medium') c.fillIn = true;
+    if (level === 'medium') c.sayHit = true; // easy and medium: Run says whether your query returns the real number
     fixCards(c);
     // Hard hides three checks, but always leaves one key check besides the dashboard.
     const k = gen === 1 ? (level === 'hard' ? 2 : 0) : (level === 'hard' ? (c.chain[3] === 'dash' ? 2 : 3) : 1);
@@ -209,7 +210,7 @@
     }
     if (level === 'hard') c.hardNote = gen === 1 ? 'Hard case: two of the usual checks are missing, and you type the real number. Write your own SQL to find it.'
       : 'Hard case: three of the usual checks are missing, and you type the real number. All the tables are there: write your own SQL.';
-    else if (gen > 1) c.hardNote = 'Medium case: one of the usual checks is missing, and you type the real number.';
+    else if (gen > 1) c.hardNote = 'Medium case: one of the usual checks is missing, and you type the real number. Write your own SQL to find it.';
     return c;
   }
   function practiceCase(n) {
@@ -248,7 +249,8 @@
   // Does a typed or queried number match the real one? Counts must be exact; money within a dollar.
   function matchesAnswer(c, x) { if (!c.answerQ || typeof x !== 'number' || !isFinite(x)) return false; return c.answerQ.money ? Math.abs(x - c.answerQ.value) < 1 : Math.abs(x - c.answerQ.value) < 0.5; }
   TAI.practiceMeta = practiceMeta; TAI.practiceCase = practiceCase; TAI.applyLevel = applyLevel;
-  // Byte's last hint names the ____ of the fill-in query. Hard has no fill-in query, so it speaks of the key piece.
+  // Byte's last hint names the key piece of the query. The hint text in the case files says "The ____ is…"; no level shows a
+  // query with a ____ any more, so every level reads it as "The key piece is…".
   TAI.hardNudge = (s) => s.replace(/ \([^)]*____[^)]*\)/g, '').replace(/^The ____ is/, 'The key piece is');
   TAI.dailyLevel = dailyLevel; TAI.dailyCase = dailyCase; TAI.matchesAnswer = matchesAnswer;
 

@@ -248,12 +248,12 @@
   function clockText(m) { const h = 8 + Math.floor(m / 60), mm = m % 60; return U.pad(h) + ':' + U.pad(mm); }
 
   const LEVEL_NAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
-  const LEVEL_HINT = { easy: 'Easy · about 5 min · no SQL needed', medium: 'Medium · about 10 min · type the real number, finish one short query', hard: 'Hard · 15–20 min · some checks missing, write your own SQL (a laptop helps)' };
+  const LEVEL_HINT = { easy: 'Easy · about 5 min · no SQL needed', medium: 'Medium · about 10 min · type the real number, write one short query', hard: 'Hard · 15–20 min · some checks missing, write your own SQL (a laptop helps)' };
   // The line under today's case: level, time, and from Daily #22 how many questions (easy 2, medium 3, hard 4).
   function levelHint(c) {
     const n = c.questions.length;
-    if (n <= 2) return c.level === 'easy' && c.fillIn ? 'Easy · about 5 min · pick the answers, fill in one value' : LEVEL_HINT[c.level];
-    return c.level === 'medium' ? 'Medium · about 10 min · 3 questions, finish one short query' : 'Hard · 15–20 min · 4 questions, write your own SQL (a laptop helps)';
+    if (n <= 2) return c.level === 'easy' && c.sayHit ? 'Easy · about 5 min · pick the answers, write one short query' : LEVEL_HINT[c.level];
+    return c.level === 'medium' ? 'Medium · about 10 min · 3 questions, write one short query' : 'Hard · 15–20 min · 4 questions, write your own SQL (a laptop helps)';
   }
   function openCase(kind, id) {
     const t = today();
@@ -363,12 +363,12 @@
         <section class="main viewer" id="viewer" aria-label="Your SQL and the result">
           <div class="console">
             <details class="card own" open>
-              <summary>${c.fillIn ? '🧩 Finish the query that finds the real number' : 'Write your own SQL'} <span class="dbtag">SQLite</span></summary>
-              ${c.fillIn ? '<p class="small" style="margin:6px 0 0">Replace ' + (fillInSql().split('____').length > 2 ? 'both <b>____</b> with the same right value' : '<b>____</b> with the right value') + ', then run it. The checks tell you what goes there. Copy text exactly as the data shows it: <code>\'Abc\'</code> and <code>\'abc\'</code> are different values.</p>' : ''}
+              <summary>Write your own SQL <span class="dbtag">SQLite</span></summary>
+              ${c.sayHit && c.answerQ ? '<p class="small" style="margin:6px 0 0">Find ' + esc(c.answerQ.what) + ' with your own query. Run tells you when it returns the real number. Copy text exactly as the data shows it: <code>\'Abc\'</code> and <code>\'abc\'</code> are different values.</p>' : ''}
               <div class="ctools"><details class="schemaf"><summary>Tables and columns</summary><div class="schema">${schema}</div></details>
               ${dialectHtml()}</div>
               <label class="sr" for="ownSql">Your SQL</label>
-              <textarea id="ownSql" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="SELECT * FROM ${c.tables[0].name} LIMIT 5;">${c.fillIn ? esc(fillInSql()) : ''}</textarea>
+              <textarea id="ownSql" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="SELECT * FROM ${c.tables[0].name} LIMIT 5;"></textarea>
               <div class="row" style="margin-top:8px"><button class="btn" id="runOwn">Run (Ctrl+Enter)</button><span class="small muted">SQLite. Counts as one query.</span></div>
               <div class="ownout" id="ownOut" role="status" aria-live="polite"></div>
             </details>
@@ -501,14 +501,14 @@
     return tips.length ? `<div class="tips">${tips.map((t) => `<p>${t}</p>`).join('')}</div>` : '';
   }
 
-  // Pass or fail for one run of your SQL. Only the fill-in query (easy and medium) says whether the real number is in
+  // Pass or fail for one run of your SQL. Only easy and medium say whether the real number is in
   // the result; on hard, finding it is the job, so the result is shown as it is.
   function verdictHtml(run, at) {
     const rows = run.list.some((r) => r.values.length);
     return run.err ? `<p class="verdict bad">❌ SQL error: ${esc(run.err)}</p>`
-      : !S.c.fillIn ? `<p class="verdict">Ran at ${at}. The result is below.</p>`
+      : !S.c.sayHit ? `<p class="verdict">Ran at ${at}. The result is below.</p>`
       : runHit(run) ? `<p class="verdict ok">✅ That returns the real number. Put it in the Report.</p>`
-      : `<p class="verdict bad">❌ ${rows ? 'It ran, but that is not the real number yet.' : 'It ran, but returned no rows.'} Check what goes in the blank against the checks.</p>`;
+      : `<p class="verdict bad">❌ ${rows ? 'It ran, but that is not the real number yet.' : 'It ran, but returned no rows.'} Compare it with what the checks show.</p>`;
   }
   function ran(id) { return S.rec.timeline.some((e) => e.t === 'card' && e.id === id); }
   function pawTarget() { const h = S.rec.timeline.filter((e) => e.t === 'hint' && e.id); const last = h[h.length - 1]; return last && !ran(last.id) ? last.id : null; }
@@ -584,11 +584,10 @@
   function runOwn() {
     const ta = document.getElementById('ownSql'); const sql = ta.value.trim();
     if (!sql) { ta.focus(); return; }
-    if (/____/.test(sql)) { toast('Fill in the ____ first'); ta.focus(); return; }
     const out = document.getElementById('ownOut'), btn = document.getElementById('runOwn'), y0 = btn.getBoundingClientRect().top;
     const i = push({ t: 'sql', sql }, btn);
     const run = ownRun(sql);
-    // Pass or fail for this attempt, right under the Run button. Only the fill-in query (easy and medium) says
+    // Pass or fail for this attempt, right under the Run button. Only easy and medium say
     // whether the real number is in the result; on hard, finding it is the job, so the result is shown as it is.
     const at = clockText(START_MIN + STEP_MIN * (i + 1));
     const rows = run.list.some((r) => r.values.length);
@@ -733,13 +732,12 @@
   }
 
 
-  // ---------------- typed numbers, fill-in query, bonus star ----------------
+  // ---------------- typed numbers, Byte hints, bonus star ----------------
   const numQ = () => S.c.questions.find((q) => q.id === 'number');
   // The job box lists every question in the report, in order. The number question is listed as it is asked.
   const JOB_LINE = { cause: 'Find out what caused it.', fix: 'Pick what stops it happening again.', where: 'Find the step where the numbers first went wrong.' };
   const isTyped = (q) => S.c.typed && q === numQ();
   const parseNum = (s) => { const x = Number(String(s || '').replace(/[$,\s]/g, '')); return String(s || '').trim() && isFinite(x) ? x : NaN; };
-  function fillInSql() { const a = S.c.answerQ; return a ? a.sql.split(a.blank).join('____') : ''; } // every copy: a piece used twice must not show in the second spot
   // Any number in a query result that matches the real one earns the star.
   function checkStar(sql) {
     if (S.rec.star || !S.c.answerQ) return false;
@@ -754,14 +752,14 @@
     if (isNaN(x)) text = 'I need a number, like 1234 or $1,234.56.';
     const all = byteHints(), shown = all.slice(0, Math.max(0, tries - 1));
     const worked = shown.length ? `<div class="worked"><b>🐾 Byte paws at your screen. ${shown.length === 1 ? 'A hint' : 'Hints'}, not the answer:</b><ol>${shown.map((h) => `<li>${h.sql ? `${esc(h.lead)}<pre class="sql">${esc(h.sql)}</pre>` : codeText(h)}</li>`).join('')}</ol>`
-      + `<span class="small muted">${shown.length < all.length ? 'Still stuck after your next try? Byte has one more hint.' : `That’s all Byte has. ${S.c.fillIn ? 'Fill in the ____ in the SQL box under the checks and run it' : 'Write the query in the SQL box under the checks'}, then type what it returns.`}</span></div>` : '';
+      + `<span class="small muted">${shown.length < all.length ? 'Still stuck after your next try? Byte has one more hint.' : `That’s all Byte has. Write the query in the SQL box, then type what it returns.`}</span></div>` : '';
     return `<div class="why">${av('maya')}${esc(text)}</div>${worked}`;
   }
   // From the second wrong number, Byte helps one step per wrong try: where to look, then what the key piece is.
-  // Never a query, not even its shape. Hard has no fill-in query, so there is no ____ to talk about.
+  // Never a query, not even its shape, and no ____: players write their own SQL on every level.
   function byteHints() {
     const a = S.c.answerQ;
-    return [a.look, S.c.fillIn ? a.nudge : TAI.hardNudge(a.nudge)];
+    return [a.look, TAI.hardNudge(a.nudge)];
   }
   const codeText = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>'); // `name` in hint text is a table or column
 
@@ -892,16 +890,15 @@
   function starCard() {
     const a = S.c.answerQ; if (!a) return '';
     if (S.rec.star) return '<div class="card star done" style="margin-top:12px">⭐ <b>Proved with SQL.</b> <span class="muted">You wrote a query that returns the real number.</span></div>';
-    const pre = S.c.level === 'easy' || !S.c.level ? fillInSql() : '';
     return `<div class="card star" style="margin-top:12px"><b>⭐ Bonus: prove it with SQL</b>
-      <p class="small" style="margin:4px 0 8px">Write one query that returns ${esc(a.what)}. Get it right for a ⭐ in your result.${pre ? ' Start from this and fill in the ____.' : ''}</p>
-      <label class="sr" for="starSql">Bonus query</label><textarea id="starSql" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="SELECT …">${esc(pre)}</textarea>
+      <p class="small" style="margin:4px 0 8px">Write one query that returns ${esc(a.what)}. Get it right for a ⭐ in your result.</p>
+      <label class="sr" for="starSql">Bonus query</label><textarea id="starSql" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="SELECT …"></textarea>
       <div class="row" style="margin-top:8px"><button class="btn primary" id="starRun" type="button">Run</button><span class="small muted" id="starNote" role="status"></span></div></div>`;
   }
   document.addEventListener('click', (e) => {
     if (!S || !(e.target.closest && e.target.closest('#starRun'))) return;
     const ta = document.getElementById('starSql'); const sql = ta.value.trim();
-    if (!sql || /____/.test(sql)) { document.getElementById('starNote').textContent = 'Fill in the ____ first.'; ta.focus(); return; }
+    if (!sql) { ta.focus(); return; }
     const run = ownRun(sql); if (run.err) { document.getElementById('starNote').textContent = 'SQL error: ' + run.err; return; }
     const rp = document.getElementById('report');
     push({ t: 'sql', sql }, rp); const y1 = rp.getBoundingClientRect().top;
