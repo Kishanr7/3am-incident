@@ -28,11 +28,11 @@ const SETUPS = [
       const barOver = await p.evaluate(() => [...document.querySelectorAll('.bar .wrap > *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).length);
       if (barOver) bugs.push('bottom bar items past the edge');
       // run two checks, pin the first
-      await tap('#picks button >> nth=0'); await p.waitForTimeout(150);
-      await tap('#picks button >> nth=1'); await p.waitForTimeout(150);
+      await tap('#picks .qc >> nth=0'); await p.waitForTimeout(150);
+      await tap('#picks .qc >> nth=1'); await p.waitForTimeout(150);
       // the middle shows one result: show the first check again (free) from the checks list, then pin it
       const qBefore = await p.textContent('#qn');
-      await tap('#picks button >> nth=0'); await p.waitForTimeout(150);
+      await tap('#picks .qc >> nth=0'); await p.waitForTimeout(150);
       if ((await p.locator('#feed .entry.active').getAttribute('id')) !== 'e0') bugs.push('tapping a checked check did not show its result again');
       if ((await p.textContent('#qn')) !== qBefore) bugs.push('showing a checked check again cost a query');
       await tap('#e0 .pin'); await p.waitForTimeout(100);

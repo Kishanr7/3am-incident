@@ -16,7 +16,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       srv.kill(); await sleep(1000);
       await p.goto(base + '#/practice/7', { timeout: 10000 });
       await p.waitForSelector('#picks', { timeout: 15000 });
-      await p.click('#picks button >> nth=0'); await sleep(300);
+      await p.click('#picks .qc >> nth=0'); await sleep(300);
       const rows = await p.locator('#feed table tr').count();
       out = `sw:${ctl} -> case opened with server off, check ran (${rows} rows)`;
     } catch (e) { out = 'FAILED: ' + e.message.split('\n')[0]; }

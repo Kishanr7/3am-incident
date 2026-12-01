@@ -28,8 +28,8 @@ const WAIT = 400; // longer than the 220 ms shrink/grow animation
     try {
       await p.goto(BASE + '#/'); await p.waitForSelector('#howBtn');
       await p.evaluate(() => { TAI.store.reset(); localStorage.removeItem('tai.notesPos'); });
-      await p.goto(BASE + '#/practice/41'); await p.waitForSelector('#picks button');
-      await tap('#picks button >> nth=0'); await p.waitForTimeout(150);
+      await p.goto(BASE + '#/practice/41'); await p.waitForSelector('#picks .qc');
+      await tap('#picks .qc >> nth=0'); await p.waitForTimeout(150);
       await tap('#notesBtn'); await p.waitForTimeout(WAIT);
       if (await p.locator('#notes').isHidden()) bugs.push('notes did not open');
       if (await p.locator('#notesClose').count()) bugs.push('there should be one minimize button, not a separate close');
@@ -69,7 +69,7 @@ const WAIT = 400; // longer than the 220 ms shrink/grow animation
         await tap('#notesMin'); await p.waitForTimeout(WAIT); await tap('#notesBtn'); await p.waitForTimeout(WAIT);
         const back = await box(p, '#notes'); if (Math.abs(back.x - far.x) > 2 || Math.abs(back.y - far.y) > 2) bugs.push('reopened somewhere other than where it was dragged');
         // and after a reload
-        await p.reload(); await p.waitForSelector('#picks button'); await tap('#notesBtn'); await p.waitForTimeout(WAIT);
+        await p.reload(); await p.waitForSelector('#picks .qc'); await tap('#notesBtn'); await p.waitForTimeout(WAIT);
         const re = await box(p, '#notes'); if (Math.abs(re.x - far.x) > 2 || Math.abs(re.y - far.y) > 2) bugs.push('position not remembered after reload');
         if (await p.evaluate(() => getComputedStyle(document.getElementById('notes')).resize) !== 'both') bugs.push('notes cannot be resized');
       } else {
