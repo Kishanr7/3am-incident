@@ -27,7 +27,7 @@ const solve = (p) => p.evaluate(() => { const c = window.__tai.state.c; for (con
       const banner = await p.locator('.vs').textContent().catch(() => '');
       if (!/08:35/.test(banner) || !/4 queries/.test(banner)) bugs.push('challenge banner wrong: ' + banner);
       // two checks then solve -> 08:25, 2 queries -> beats 08:35
-      await p.click('#picks button >> nth=0'); await p.click('#picks button >> nth=1');
+      await p.click('#picks .qc >> nth=0'); await p.click('#picks .qc >> nth=1');
       await solve(p); await p.waitForTimeout(300);
       const res = await p.locator('.vsres').textContent().catch(() => '');
       if (!/beat your friend by 10 minutes/.test(res)) bugs.push('challenge result wrong: ' + res);

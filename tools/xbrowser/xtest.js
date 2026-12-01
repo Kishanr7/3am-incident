@@ -48,7 +48,7 @@ async function playAll(page, bugs) {
       const c = st.c;
       let guard = 0;
       while (guard++ < 30) {
-        const b = [...document.querySelectorAll('#picks button')].find((x) => !x.disabled && !x.classList.contains('used') && !x.dataset.tested);
+        const b = [...document.querySelectorAll('#picks .qc')].find((x) => !x.disabled && !x.classList.contains('used') && !x.dataset.tested);
         if (!b) break; b.dataset.tested = '1'; b.click(); await sleep(5);
       }
       const h1 = document.querySelector('.case-head h1').textContent;
@@ -105,9 +105,9 @@ async function runProfile([platform, label, engine, ctxOpts, launchOpts]) {
     await sleep(300); await shot('3-case');
 
     // 2. Real taps in today's case: a check, Byte, own SQL, wrong report, right report, share
-    const pickCount = await page.locator('#picks button').count();
+    const pickCount = await page.locator('#picks .qc').count();
     if (!pickCount) res.bugs.push('no check buttons in today\'s case');
-    await tap('#picks button >> nth=0'); await sleep(200);
+    await tap('#picks .qc >> nth=0'); await sleep(200);
     if (!(await page.locator('#feed .tbl, #feed table, #feed .card').count())) res.bugs.push('tapping a check showed no result');
     const byte = page.locator('button:has-text("Byte")').first();
     if (await byte.count()) { await (touch ? byte.tap() : byte.click()); await sleep(200); }

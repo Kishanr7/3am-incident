@@ -98,7 +98,7 @@ const RIGHT = "SELECT ROUND(SUM(CASE WHEN provider = 'Pebble Pay' THEN amount / 
         await p.waitForTimeout(300);
         const s2 = await box('#investigate');
         if (s2.y < -2 || s2.y > 40) bugs.push('checks panel did not stay on screen: y=' + s2.y);
-      } else if (!(s.y > m.y + m.height - 1)) bugs.push('on narrow screens the checks should sit below the evidence');
+      } else if (!(s.y < (await box('details.own')).y)) bugs.push('on narrow screens the checks should come before your SQL');
       await p.evaluate(() => scrollTo(0, 0));
       await p.screenshot({ path: `shots/sqltips-${slug}.png`, fullPage: false });
       await p.evaluate(() => TAI.store.reset());

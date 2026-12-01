@@ -78,8 +78,8 @@ async function check(p, label, touch, bugs) {
         // An easy case with every fold open and a check run
         await p.goto(BASE + '#/practice/2'); await p.waitForFunction(() => window.__tai && window.__tai.state && window.__tai.state.practice === 2 && document.getElementById('picks'));
         await p.evaluate(() => { document.querySelectorAll('#investigate details').forEach((d) => (d.open = true)); });
-        await p.locator('#picks button').nth(1).click(); await sleep(250);
-        await p.locator('#picks button').nth(2).click(); await sleep(250);
+        await p.locator('#picks .qc').nth(1).click(); await sleep(250);
+        await p.locator('#picks .qc').nth(2).click(); await sleep(250);
         await check(p, 'case', touch, bugs); await shot('case');
         // Nothing hides behind the bottom bar at the very end of the page
         const hidden = await p.evaluate(() => { scrollTo(0, document.body.scrollHeight); const bar = document.querySelector('.bar'); const last = [...document.querySelectorAll('.wrap.case > *')].map((e) => e.getBoundingClientRect()).filter((r) => r.height).sort((a, b) => b.bottom - a.bottom)[0]; return bar && last ? Math.round(last.bottom - bar.getBoundingClientRect().top) : 0; });

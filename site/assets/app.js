@@ -515,29 +515,46 @@
 
   function renderPicks() {
     const paw = pawTarget();
+    const feed = document.getElementById('feed'); if (feed && feed.parentNode.id === 'picks') feedHome(feed); // rebuilt below
     document.getElementById('picks').innerHTML = S.c.cards.map((card) => {
       const done = ran(card.id);
       const showing = done && S.active != null && (S.rec.timeline[S.active] || {}).id === card.id && S.rec.timeline[S.active].t === 'card';
       return `<button class="qc ${done ? 'done' : ''} ${showing ? 'showing' : ''} ${paw === card.id ? 'paw' : ''}" data-id="${card.id}" ${done ? `aria-pressed="${showing}" title="Checked: tap to show it again (free)"` : ''}><span class="kind">${esc(card.kind)}</span><span class="t">${esc(card.title)}</span></button>`;
     }).join('');
     document.querySelectorAll('.qc').forEach((b) => { b.onclick = () => runCard(b.dataset.id); });
+    placeFeed();
   }
+  /* Phones: a check's result opens right under the check you tapped, so you read it where you tapped and the next
+     check is just below; your own query's result stays under Run. Wider screens keep the one result under your SQL. */
+  const phone = () => matchMedia('(max-width: 959px)').matches;
+  const feedHome = (feed) => document.getElementById('vempty').after(feed);
+  function placeFeed() {
+    const feed = document.getElementById('feed'); if (!feed || !S) return;
+    const e = S.active != null && S.rec.timeline[S.active];
+    const spot = phone() && e && e.t === 'card' && document.querySelector(`#picks .qc[data-id="${e.id}"]`);
+    if (spot) { if (spot.nextElementSibling !== feed) spot.after(feed); } else if (feed.parentNode.id === 'picks') feedHome(feed);
+  }
+  matchMedia('(max-width: 959px)').addEventListener('change', () => placeFeed());
 
   /* The middle shows ONE result, under your SQL: whatever you ran last, or what you pick again on the right (a
      checked check, or a line in Your queries). The page never grows with old results.
-     reveal: make sure the result is on screen, moving the page as little as possible (on phones the checks sit
-     below it). Your own Run never reveals: the page stays still and the result sits right under the button. */
+     reveal: make sure the result is on screen, moving the page as little as possible (on phones it opens under
+     the tapped check). Your own Run never reveals: the page stays still and the result sits right under the button. */
   function setActive(i, reveal) {
     S.active = i;
     document.querySelectorAll('#feed .entry').forEach((el) => el.classList.toggle('active', el.id === 'e' + i));
     const empty = document.getElementById('vempty'); if (empty) empty.hidden = i != null;
     renderPicks(); renderHist();
     const el = i == null ? null : document.getElementById('e' + i);
-    if (reveal && el) {
-      const r = el.getBoundingClientRect(), bar = (document.querySelector('.bar') || { offsetHeight: 0 }).offsetHeight, room = innerHeight - bar - 8;
-      const by = r.top < 8 ? r.top - 8 : r.bottom > room ? Math.min(r.bottom - room, r.top - 8) : 0;
-      if (by) window.scrollBy({ top: by, behavior: 'smooth' });
-    }
+    if (reveal && el) revealEl(el, el.closest('#picks') && el.closest('#feed').previousElementSibling);
+  }
+  // Bring el on screen, moving as little as possible. With a head (the check it opened under, on phones), the page
+  // never scrolls that check off the top: it stays in view with as much of the result under it as fits.
+  function revealEl(el, head) {
+    const r = el.getBoundingClientRect(), bar = (document.querySelector('.bar') || { offsetHeight: 0 }).offsetHeight, room = innerHeight - bar - 8;
+    const t = head ? head.getBoundingClientRect().top : r.top;
+    const by = t < 8 ? t - 8 : r.bottom > room ? Math.min(r.bottom - room, t - 8) : 0;
+    if (by) window.scrollBy({ top: by, behavior: 'smooth' });
   }
   // Your queries, in the right column: one line each; tap one to show its result again.
   function renderHist() {
@@ -554,12 +571,16 @@
     S.rec.timeline.push(e); save();
     const i = S.rec.timeline.length - 1;
     const y0 = stay && stay.getBoundingClientRect().top;
+    // Phones: the check you tapped stays under your thumb while the job box folds; its result opens right below it.
+    const tapped = !stay && e.t === 'card' && phone() && document.querySelector(`#picks .qc[data-id="${e.id}"]`);
+    const ya = tapped && tapped.getBoundingClientRect().top;
     const brief = document.getElementById('brief'); if (brief && brief.open && !stay) brief.open = false;
     document.getElementById(e.t === 'hint' ? 'chat' : 'feed').insertAdjacentHTML('beforeend', entryHtml(e, i));
     const el = document.getElementById('e' + i);
     if (e.t === 'hint') showInChat(el);
-    else setActive(i, !stay);
+    else setActive(i, !stay && !tapped);
     if (stay) keepAt(stay, y0);
+    if (tapped) { const b = document.querySelector(`#picks .qc[data-id="${e.id}"]`); if (b) keepAt(b, ya); revealEl(el, b); }
     updateBar();
     return i;
   }

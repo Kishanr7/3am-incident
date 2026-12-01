@@ -138,8 +138,8 @@ table.res .null{color:var(--mute);font-style:italic}
 .err{color:var(--bad);font-family:var(--mono);font-size:.82rem;white-space:pre-wrap}
 .more{font-size:.78rem;color:var(--mute);margin-top:6px}
 
-.picks{display:grid;grid-template-columns:1fr;gap:8px}
-@media (min-width:560px){.picks{grid-template-columns:1fr 1fr}}
+.picks{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+@media (min-width:560px){.picks{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .qc{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 13px;cursor:pointer;min-height:56px;box-shadow:var(--shadow)}
 .qc:hover{border-color:var(--accent)}
 .qc .kind{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
@@ -303,6 +303,15 @@ button.pcard{cursor:pointer}
 .entry.still{animation:none}
 /* The case page keeps itself in place when the feed grows (app.js keepAt); browser scroll anchoring would pick the sticky side panel and jump. */
 .case{overflow-anchor:none}
+/* Phones and narrow windows: the order of work. Job, the channel, the checks (each result opens under the check you
+   tapped), the tables, then your own SQL, then the report. */
+@media (max-width:959px){
+  .wrap.case{display:flex;flex-direction:column}
+  .case .chead{order:0}.case .brief{order:1}.case .chatcol{order:2}.case .side{order:3}.case .main{order:4}.case .report{order:5}
+  .case .vempty{display:none}
+  #picks>#feed{grid-column:1/-1;min-width:0;margin:-2px 0 6px}
+  .case .side .tables{margin-bottom:14px}
+}
 .ownout:empty{display:none}
 .ownout{margin-top:10px;display:flow-root}
 .ownout .verdict{margin:0 0 8px;font-weight:700}

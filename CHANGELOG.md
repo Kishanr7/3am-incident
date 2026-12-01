@@ -7,6 +7,22 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-01: Phones in the order you work
+
+### Changed
+- On phones (and windows narrower than 960 px) a case reads top to bottom in the order you work: your job, the
+  incident channel, the checks, the tables, your own SQL, then the report. The checks used to sit below the SQL box,
+  about 2.4 screens down on an iPhone 13; now they start right after the channel.
+- On phones a check's result opens right under the check you tapped, one at a time. Before, the result appeared
+  above the list and each tap moved the page about 400 px up, so you scrolled back down for the next check. The
+  tapped check stays in view with its result under it, also on a 320 × 568 phone. Your own query's result stays
+  under Run. Laptops are unchanged.
+
+### Tests
+- New `phone-order-test.js` (8 setups): the order on phones, each result right under its check and on screen,
+  showing a check again is free, your query's result under Run, laptops keep the result under the SQL.
+  `sqltips-test.js`: on narrow screens the checks come before your SQL.
+
 ## [1.12.0] - 2026-12-01: Write your own query
 
 ### Changed
@@ -370,7 +386,8 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 - Daily cases from seven generated case types, a practice library of 100 cases, streaks, the cast, and an installable
   app that works offline.
 
-[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/Kishanr7/3am-incident/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/Kishanr7/3am-incident/compare/v1.11.1...v1.12.0
 [1.11.1]: https://github.com/Kishanr7/3am-incident/compare/v1.11.0...v1.11.1
 [1.11.0]: https://github.com/Kishanr7/3am-incident/compare/v1.10.0...v1.11.0
