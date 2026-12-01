@@ -7,6 +7,20 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-01: Write your own query
+
+### Changed
+- Easy and medium no longer hand you a finished query with a ____ to fill in. Every level has an empty
+  "Write your own SQL" box: you work out the query yourself. On easy and medium the box says what to find, and the
+  line under Run still says whether your query returns the real number (✅ or ❌); hard shows the result as it is.
+- The ⭐ bonus box starts empty on easy too.
+- Byte's last hint says what the key piece is on every level, never a ____.
+- This applies to every case, earlier dailies included; their stories, data and answers are unchanged.
+
+### Tests
+- `selftest.html`: no case has a fill-in query; easy and medium say pass or fail. `step3-test.js` and
+  `hints-test.js`: the SQL and bonus boxes are empty, no hint mentions a ____, the right query gets ✅.
+
 ## [1.11.1] - 2026-11-30: A clean home address
 
 ### Changed
@@ -356,7 +370,8 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 - Daily cases from seven generated case types, a practice library of 100 cases, streaks, the cast, and an installable
   app that works offline.
 
-[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.11.1...HEAD
+[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/Kishanr7/3am-incident/compare/v1.11.1...v1.12.0
 [1.11.1]: https://github.com/Kishanr7/3am-incident/compare/v1.11.0...v1.11.1
 [1.11.0]: https://github.com/Kishanr7/3am-incident/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/Kishanr7/3am-incident/compare/v1.9.4...v1.10.0

@@ -17,7 +17,7 @@ const SETUPS = [
   ['Mac Chrome', chromium, { viewport: { width: 1280, height: 800 } }],
   ['iPad Mini (WebKit)', webkit, D('iPad Mini landscape')],
 ];
-const EASY = 1, HARD = 76, STAR = 2; // practice cases: easy (fill-in), hard (free SQL), easy solved beforehand (bonus)
+const EASY = 1, HARD = 76, STAR = 2; // practice cases: easy (own SQL with pass/fail), hard (own SQL, no verdict), easy solved beforehand (bonus)
 
 (async () => {
   let fails = 0;
@@ -48,10 +48,10 @@ const EASY = 1, HARD = 76, STAR = 2; // practice cases: easy (fill-in), hard (fr
       const answer = (n) => p.evaluate((k) => { const a = TAI.practiceCase(k).answerQ; return { right: a.sql, wrong: a.sql.replace(a.blank, 'NULL') }; }, n);
 
       await open(EASY); let s = await answer(EASY);
-      let [a, z, out] = await runOwn(s.wrong); still('easy, wrong fill-in', a, z);
-      if (!/❌/.test(out) || !/not the real number|no rows/.test(out)) bugs.push('easy wrong fill-in: no fail verdict: ' + out.slice(0, 80));
-      [a, z, out] = await runOwn(s.right); still('easy, right fill-in', a, z);
-      if (!/✅/.test(out)) bugs.push('easy right fill-in: no pass verdict: ' + out.slice(0, 80));
+      let [a, z, out] = await runOwn(s.wrong); still('easy, wrong query', a, z);
+      if (!/❌/.test(out) || !/not the real number|no rows/.test(out)) bugs.push('easy wrong query: no fail verdict: ' + out.slice(0, 80));
+      [a, z, out] = await runOwn(s.right); still('easy, right query', a, z);
+      if (!/✅/.test(out)) bugs.push('easy right query: no pass verdict: ' + out.slice(0, 80));
       [a, z, out] = await runOwn('SELEC nonsense'); still('SQL error', a, z);
       if (!/SQL error/.test(out)) bugs.push('no SQL error shown under Run: ' + out.slice(0, 80));
       if (await p.evaluate(() => document.activeElement && document.activeElement.closest && !!document.activeElement.closest('#feed'))) bugs.push('focus jumped to the feed');

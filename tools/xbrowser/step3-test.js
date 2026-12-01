@@ -1,4 +1,4 @@
-// Weekly difficulty, typed numbers, fill-in query, Byte’s hints after wrong numbers, bonus star. Usage: node step3-test.js [baseUrl]
+// Weekly difficulty, typed numbers, an empty SQL box on every level, Byte’s hints after wrong numbers, bonus star. Usage: node step3-test.js [baseUrl]
 const { chromium, webkit, devices } = require('playwright');
 const path = require('path');
 const BASE = process.argv[2] || 'http://localhost:8767/site/';
@@ -61,13 +61,14 @@ const SETUPS = [
       await tap('.hero .btn'); await p.waitForSelector('#picks');
       const kicker = await p.textContent('.case-head .kicker');
       if (!/Medium/.test(kicker)) bugs.push('case label: ' + kicker);
-      // fill-in query is open and has a blank
+      // the SQL box is open and empty: no query is handed over
       const ta = await p.inputValue('#ownSql');
-      if (!/____/.test(ta)) bugs.push('medium SQL box has no blank: ' + ta.slice(0, 60));
-      if (!(await p.locator('details.own[open]').count())) bugs.push('fill-in box not open on medium');
-      // running with the blank is blocked
+      if (ta.trim()) bugs.push('medium SQL box is not empty: ' + ta.slice(0, 60));
+      if (!(await p.locator('details.own[open]').count())) bugs.push('SQL box not open on medium');
+      if (/____|Finish the query/.test(await p.textContent('details.own'))) bugs.push('SQL box still talks about a fill-in query');
+      // running an empty box does nothing
       await tap('#runOwn'); await sleep(150);
-      if (await p.locator('#feed .entry').count()) bugs.push('query with ____ was run');
+      if (await p.locator('#feed .entry').count()) bugs.push('an empty query was run');
       // typed number input, no radio options for the number
       const numId = await p.evaluate(() => { const c = window.__tai.state.c; return c.questions.find((q) => q.id === 'number').id; });
       if (!(await p.locator('#ans_' + numId).count())) bugs.push('no typed number input');
@@ -89,10 +90,11 @@ const SETUPS = [
       if (!(await p.locator('.worked').count())) bugs.push('no hint from Byte after 2 wrong numbers');
       const workedText = await p.textContent('.worked').catch(() => '');
       if (await p.evaluate((t) => t.replace(/\s+/g, ' ').includes(window.__tai.state.c.answerQ.sql.replace(/\s+/g, ' ')), workedText)) bugs.push('Byte shows the full answer query');
-      // fill the blank correctly and run -> star earned before solving
+      // write the right query and run -> ✅ under Run, star earned before solving
       const filled = await p.evaluate(() => { const a = window.__tai.state.c.answerQ; return a.sql; });
       await p.fill('#ownSql', filled); await tap('#runOwn'); await sleep(300);
-      if (!(await p.evaluate(() => window.__tai.state.rec.star))) bugs.push('correct fill-in query did not earn the star');
+      if (!(await p.evaluate(() => window.__tai.state.rec.star))) bugs.push('correct query did not earn the star');
+      if (!/That returns the real number/.test(await p.textContent('#ownOut'))) bugs.push('no ✅ under Run for the right query on medium');
       // type the right number (money with $ and commas) -> solved
       const v = await p.evaluate(() => { const a = window.__tai.state.c.answerQ; return a.money ? '$' + a.value.toLocaleString('en-US', { minimumFractionDigits: 2 }) : String(a.value); });
       await p.fill('#ans_' + numId, v); await tap('#send'); await sleep(300);
@@ -131,14 +133,15 @@ const SETUPS = [
       if ((await v2.locator('#feed .entry').count()) !== 1) bugs.push('old saved check not shown on practice ' + oldN);
       await ctxV.close();
 
-      // Easy practice: multiple choice, bonus star card with a fill-in start, star via bonus
+      // Easy practice: multiple choice, an empty SQL box and bonus box, star via bonus
       await p.goto(BASE + '#/practice/2'); await p.waitForFunction(() => window.__tai.state && window.__tai.state.practice === 2 && document.getElementById('picks'));
       if (await p.locator('input.numin').count()) bugs.push('easy case has a typed number');
       await p.evaluate(() => { const c = window.__tai.state.c; for (const q of c.questions) { const o = q.options.find((x) => x.correct); document.querySelector(`input[name="${q.id}"][value="${o.id}"]`).click(); } document.getElementById('send').click(); });
       await sleep(250);
       if (!(await p.locator('#starSql').count())) bugs.push('no bonus card on easy');
       else {
-        if (!/____/.test(await p.inputValue('#starSql'))) bugs.push('easy bonus has no fill-in start');
+        if ((await p.inputValue('#starSql')).trim()) bugs.push('easy bonus box is not empty');
+        if ((await p.inputValue('#ownSql')).trim()) bugs.push('easy SQL box is not empty');
         await p.fill('#starSql', 'SELECT 1;'); await tap('#starRun'); await sleep(200);
         if (!/none of its numbers/.test(await p.textContent('#starNote'))) bugs.push('wrong bonus query message: ' + (await p.textContent('#starNote')));
         await p.fill('#starSql', await p.evaluate(() => window.__tai.state.c.answerQ.sql)); await tap('#starRun'); await sleep(300);

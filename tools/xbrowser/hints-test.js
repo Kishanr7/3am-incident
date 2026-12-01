@@ -1,7 +1,7 @@
 // Byte's hints after wrong numbers: one more per wrong try, never the full answer query. Usage: node hints-test.js [baseUrl]
 // Plays a medium and a hard practice case on all 11 setups: four wrong numbers, then the right one.
-// Both levels get 2 hints: where to look, then what the key piece is (medium: what goes in the ____ of its fill-in
-// query; hard, which has no fill-in query, never sees a ____). No query or query shape is ever shown.
+// Both levels get 2 hints: where to look, then what the key piece is. No level has a fill-in query, so no hint talks
+// about a ____. No query or query shape is ever shown.
 const { chromium, webkit, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -41,10 +41,10 @@ const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
         const n = await p.evaluate(([l, i]) => { const all = TAI.levelCases(l); return all[(i * 5) % all.length]; }, [level, k]);
         await p.evaluate((x) => { location.hash = '#/practice/' + x; }, n);
         await p.waitForFunction((x) => window.__tai && window.__tai.state && String(window.__tai.state.practice) === String(x) && document.getElementById('picks'), n);
-        const info = await p.evaluate(() => { const c = window.__tai.state.c; return { tpl: c.tpl.id, sql: c.answerQ.sql, blank: c.answerQ.blank, value: c.answerQ.value, money: c.answerQ.money, num: c.questions.find((q) => q.id === 'number').id, fillIn: !!c.fillIn }; });
+        const info = await p.evaluate(() => { const c = window.__tai.state.c; return { tpl: c.tpl.id, sql: c.answerQ.sql, blank: c.answerQ.blank, value: c.answerQ.value, money: c.answerQ.money, num: c.questions.find((q) => q.id === 'number').id, fillIn: !!c.fillIn, box: document.getElementById('ownSql').value }; });
         seen.push(`${level} #${n} ${info.tpl}`);
         const want = 2;
-        if (info.fillIn !== (level === 'medium')) bugs.push(`${level} #${n}: fill-in is ${info.fillIn}`);
+        if (info.fillIn || info.box) bugs.push(`${level} #${n}: the SQL box is not empty: ${info.box.slice(0, 50)}`);
         await p.evaluate(() => { const c = window.__tai.state.c; for (const q of c.questions) { if (q.id === 'number' && c.typed) continue; const o = q.options.find((x) => x.correct); document.querySelector(`input[name="${q.id}"][value="${o.id}"]`).click(); } });
         const bq = new RegExp('(^|[^\\w-])' + info.blank.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\w-])');
         for (let i = 1; i <= 4; i++) {
@@ -58,7 +58,7 @@ const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
           if (norm(all).includes(norm(info.sql))) bugs.push(`${level} #${n} ${info.tpl}: the full answer query is on screen after ${i} wrong`);
           if (w && bq.test(w.text)) bugs.push(`${level} #${n} ${info.tpl}: hints give away the blank ${info.blank}`);
           if (w && w.pres.length) bugs.push(`${level} #${n}: the hints show a query`);
-          if (level === 'hard' && w && /____/.test(w.text)) bugs.push(`hard #${n}: hints talk about a ____ hard does not have`);
+          if (w && /____/.test(w.text)) bugs.push(`${level} #${n}: hints talk about a ____ no level has`);
           if (w && i >= want + 1 && !/That’s all Byte has/.test(w.text)) bugs.push(`${level} #${n}: no "that’s all" line after the last hint`);
         }
         const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);

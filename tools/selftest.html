@@ -96,7 +96,7 @@
     const nq = c.questions.find((q) => q.id === 'number'); const right = nq.options.find((o) => o.correct).text;
     const truthVal = c.truth.answer;
     if (right !== truthVal) fail('numeric answer ' + right + ' != truth ' + truthVal);
-    // the answer query (fill-in, worked example, bonus star) must return the real number
+    // the answer query (used to check pass/fail and the bonus star) must return the real number
     if (!c.answerQ) fail('no answer query');
     else {
       try { const v = TAI.query(db, c.answerQ.sql, 5).values[0][0]; if (!TAI.matchesAnswer(c, v)) fail('answer query returns ' + v + ', want ' + c.answerQ.value); } catch (e) { fail('answer query error: ' + e.message); }
@@ -114,7 +114,6 @@
         }
         if (!/____/.test(a.nudge)) fail('nudge hint does not say what the ____ is');
         { const h = TAI.hardNudge(a.nudge); if (/____/.test(h) || !/^The key piece is/.test(h) || bq.test(h)) fail('hard nudge hint reads wrong: ' + h); }
-        if (bq.test(a.sql.split(a.blank).join('____'))) fail('the fill-in query still shows the blank ' + a.blank);
       }
       // medium/hard, and easy from level rules v3: no ready-made check may show the real number for the incident day
       const v3easy = c.level === 'easy' && (c.practice || iso >= TAI.LEVEL3_FROM);
@@ -124,8 +123,9 @@
         const leak = r.values.some((row) => { const d = row.find((x) => typeof x === 'string' && /^\d{4}-\d\d-\d\d/.test(x)); return row.some((x) => typeof x === 'number' && TAI.matchesAnswer(c, x)) && !(d && d.slice(0, 10) !== c.D); });
         if (leak) fail('check "' + card.title + '" shows the real number');
       }
-      // easy (v3) and medium get the fill-in query, which is how they find the number
-      if ((v3easy || (c.typed && c.level === 'medium')) && !c.fillIn) fail('no fill-in query for ' + c.level);
+      // easy (v3) and medium: Run says whether your own query returns the real number. No level hands over a query.
+      if ((v3easy || (c.typed && c.level === 'medium')) && !c.sayHit) fail('Run does not say pass or fail on ' + c.level);
+      if (c.fillIn) fail('a case still hands over a fill-in query');
       // A wrong cause's explanation must not state the real number: a player who picks it would be handed the answer.
       {
         const v = c.answerQ.value, U2 = TAI.util; const forms = [String(v), U2.num(v)].concat(c.answerQ.money ? [U2.money(v)] : []);
