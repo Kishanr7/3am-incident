@@ -192,11 +192,6 @@
         <div class="tabs" aria-label="Difficulty">${['easy', 'medium', 'hard'].map((l) => `<button class="tab" data-l="${l}" aria-expanded="${l === lvl}" aria-controls="lib">${LEVEL_NAME[l]} <span class="muted">${done[l]}/${TAI.levelCases(l).length}</span></button>`).join('')}</div>
         ${lvl ? `<nav class="lib" id="lib" aria-label="${LEVEL_NAME[lvl]} practice cases">${lib}</nav>` : ''}
 
-        <h2>Big case</h2>
-        <a class="card file" href="case-1/">
-          <span class="num">#1</span>
-          <span><b>The Missing Revenue</b><br><span class="small muted">Write your own SQL. Best on a laptop, about 25 minutes.</span></span>
-        </a>
 
         </div>
         <div class="hfoot">
@@ -892,8 +887,7 @@
         ${L.seen ? `<h4>Seen at real jobs</h4><p style="margin:0" class="small">${esc(L.seen)}</p>` : ''}
       </div>
       <div class="card small" style="margin-top:12px">
-        <b>Want a harder one?</b> <a href="case-1/">Case file #1: The Missing Revenue</a> gives you a full SQL console and no query cards.
-        <br><span class="muted">Feedback helps more than anything: what was confusing, too easy, or unrealistic? <a href="https://github.com/Kishanr7/3am-incident/issues/new" rel="noopener" target="_blank">Tell us on GitHub</a>, or reply where you found the link.</span>
+        <span class="muted">Feedback helps more than anything: what was confusing, too easy, or unrealistic? <a href="https://github.com/Kishanr7/3am-incident/issues/new" rel="noopener" target="_blank">Tell us on GitHub</a>, or reply where you found the link.</span>
       </div>`;
     document.getElementById('copy').onclick = () => {
       const text = shareText();

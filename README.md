@@ -20,7 +20,7 @@ Run a check and its result appears in the case; answer in the report to Maya:
 | --- | --- | --- |
 | **Daily case** | A new case every day, about 5 minutes on easy days and 15–20 on hard ones, tap-to-investigate. A "Your job" box lists the questions to answer: from Daily #22 (30 Nov 2026), easy has 2 (what caused it, the real number), medium 3 (+ what stops it happening again) and hard 4 (+ where along the data flow it first went wrong). "What’s in the database" explains every table. Same case for everyone on a given date. Streak kept on the device | Home page |
 | **Practice library** | 122 cases: 46 easy, 42 medium, 34 hard. #1–100 cover six of the first seven types (the retired cents type is hidden); #101–136 the four production incidents (3 of each per level). Easy: options, write one short query, two red herrings, 2 questions; medium: type the number, one of the usual checks hidden, 3 questions; hard: three hidden, write your own SQL, 4 questions | Home page → Practice library |
-| **Case files** | Case #1, *The Missing Revenue*: a full SQL console, no query cards, 20–30 minutes, laptop | `/case-1/` |
+| **Case files** | Case #1, *The Missing Revenue*: hidden from the game for now (no links, `noindex`) until it uses the same layout and rules as the daily cases; old links still open it | `/case-1/` |
 
 On a laptop a case uses the same frame as Case #1: the incident channel on the left; in the middle your SQL and, right under it, one result at a time (whatever you ran last), then the report; on the right the checks and everything you already ran (a checked check shows its result again for free, and "Your queries" lists your own). The page never grows with old results. The job box folds to one line once you start, and Byte’s hints appear in the channel. Phones get one column in the order you work: your job, the channel, the checks (each result opens right under the check you tapped, one at a time), the tables, your own SQL (its result under Run), then the report.
 
@@ -65,7 +65,7 @@ Everything runs in the player's browser: a real SQLite engine ([sql.js](https://
 
 **Visit counts.** The live site counts page views with [GoatCounter](https://www.goatcounter.com) (`site/assets/stats.js`): no cookies, nothing stored on the device, no personal data, so no consent banner. It counts one path per screen (`/`, `/daily/2026-11-30`, `/practice/12`, `/case-1/`, `/privacy/`) and a few events (`solved-daily-easy`, `share-clicked`, `copy-result-clicked`, `beat-my-time-link-opened`, `solved-case-1`). It only runs on the live host, never on localhost or deploy previews, skips browsers that send Do Not Track or Global Privacy Control, and isn't cached by the service worker, so offline play is untouched. What players are told: [site/privacy/](site/privacy/index.html). Dashboard: https://3am-incident.goatcounter.com (owner login).
 
-**Search engines.** `site/index.html` and `site/case-1/` carry a description, canonical URL, Open Graph and Twitter tags and JSON-LD (`WebSite` + `VideoGame`); the home page has a short static intro that the app replaces on load, so crawlers that don't run JavaScript still read what the game is. `site/sitemap.xml` lists the three public pages; update `lastmod` when their text changes. Google Search Console ownership is verified by `site/google5911b0789f211ac9.html` (keep it); Bing imports it from Search Console. Another service's `<meta>` tag goes where `site/index.html` says so.
+**Search engines.** `site/index.html` and `site/case-1/` carry a description, canonical URL, Open Graph and Twitter tags and JSON-LD (`WebSite` + `VideoGame`); the home page has a short static intro that the app replaces on load, so crawlers that don't run JavaScript still read what the game is. `site/sitemap.xml` lists the two public pages (home and privacy); update `lastmod` when their text changes. Google Search Console ownership is verified by `site/google5911b0789f211ac9.html` (keep it); Bing imports it from Search Console. Another service's `<meta>` tag goes where `site/index.html` says so.
 
 Progress and streaks live in the browser's local storage. To move a streak to another device, use **Stats → Copy streak code** and paste it on the other device. Accounts are deliberately postponed (see `VISION.md`).
 
@@ -97,7 +97,7 @@ The palette was chosen for calm, not drama. Research on colour and emotion finds
 | Path | What |
 | --- | --- |
 | `site/index.html`, `site/assets/*` | Home, daily player, practice library, engine, templates, cast |
-| `site/case-1/` | Case file #1 (full SQL console) |
+| `site/case-1/` | Case file #1 (full SQL console; hidden, not linked) |
 | `site/manifest.webmanifest`, `site/sw.js`, `site/icons/` | Install-as-app and offline support |
 | `site/_headers`, `netlify.toml` | Security headers (Content-Security-Policy lists every outside host); Netlify publishes `site/` only |
 | `site/assets/stats.js`, `site/privacy/` | Cookie-free visit counts and the privacy note |

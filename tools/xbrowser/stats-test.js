@@ -132,7 +132,7 @@ function serveLocal(route) {
   };
   for (const [u, test] of [
     ['robots.txt', (t) => /Sitemap: https:\/\/3am-incident-kish\.netlify\.app\/sitemap\.xml/.test(t)],
-    ['sitemap.xml', (t) => (t.match(/<lastmod>/g) || []).length === 3 && t.includes('/privacy/')],
+    ['sitemap.xml', (t) => (t.match(/<lastmod>/g) || []).length === 2 && t.includes('/privacy/') && !t.includes('/case-1/')],
     ['favicon.ico', () => true], ['favicon.svg', () => true], ['og.png', () => true], ['manifest.webmanifest', (t) => JSON.parse(t).icons.length >= 3],
   ]) { const r = await get(BASE + u); if (r.status() !== 200 || !test(await r.text())) seo.push(u + ' missing or wrong (' + r.status() + ')'); }
   for (const u of ['', 'case-1/', 'privacy/']) {
@@ -142,7 +142,9 @@ function serveLocal(route) {
     const ld = t.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
     if (u !== 'privacy/') { try { JSON.parse(ld[1]); } catch (e) { seo.push(u + ': JSON-LD missing or invalid'); } }
   }
+  { const t = await (await get(BASE + 'case-1/')).text(); if (!/<meta name="robots" content="noindex/.test(t)) seo.push('case-1: should be noindex while hidden'); }
   const home = await (await get(BASE)).text();
+  if (/href="\/?case-1\/"/.test(home)) seo.push('home: still links to the hidden Case file #1');
   if (!/class="static-intro"[\s\S]*SQL/.test(home)) seo.push('home: no static text for crawlers');
   await b.close();
   console.log('SEO files  ' + (seo.length ? 'BUGS' : 'ok (robots, sitemap lastmod, favicons, og.png, manifest, canonical, descriptions, JSON-LD, static intro)'));
