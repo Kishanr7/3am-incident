@@ -7,6 +7,19 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-02: Case file #1 hidden for now
+
+### Changed
+- Case file #1 (*The Missing Revenue*) is hidden: no link from the home page, the solved screen, the 404 page or the
+  sitemap, and search engines are asked not to index it. It is an older, separate page that still pre-fills a
+  starting query and does not have the daily layout or the phone order, so it no longer matched the rest of the
+  game. Old links still open it. It comes back once it uses the same layout and rules as the daily cases.
+- The offline cache no longer stores Case file #1.
+
+### Tests
+- `stats-test.js`: the sitemap lists home and privacy only, Case file #1 is `noindex`, and the home page doesn't
+  link to it.
+
 ## [1.13.0] - 2026-12-01: Phones in the order you work
 
 ### Changed
@@ -386,7 +399,8 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 - Daily cases from seven generated case types, a practice library of 100 cases, streaks, the cast, and an installable
   app that works offline.
 
-[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.13.0...HEAD
+[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.13.1...HEAD
+[1.13.1]: https://github.com/Kishanr7/3am-incident/compare/v1.13.0...v1.13.1
 [1.13.0]: https://github.com/Kishanr7/3am-incident/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/Kishanr7/3am-incident/compare/v1.11.1...v1.12.0
 [1.11.1]: https://github.com/Kishanr7/3am-incident/compare/v1.11.0...v1.11.1
