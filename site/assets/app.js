@@ -158,7 +158,7 @@
 
         <div class="hmain">
         <section class="intro" aria-label="What is this?">
-          <p class="lead">A 5-minute daily puzzle for people who work with data.</p>
+          <p class="lead">A daily puzzle for people who work with data.</p>
           <p>A number on the dashboard looks wrong. Check the data, find out why, and tell your boss before the 9:00 meeting.</p>
           <ol class="steps">
             <li><span aria-hidden="true">📉</span>Spot the odd number</li>
@@ -175,6 +175,7 @@
           <div class="who">${av(c.reporter)}<span class="small muted">${esc(CAST[c.reporter].name)} wants to know why.</span></div>
           ${c.level ? `<p class="lvl lvl-${c.level}">${levelHint(c)}</p>` : ''}
           <a class="btn primary" href="#/daily/${t}">${btn}</a>
+          ${warmupHtml(c, status)}
           ${status === 'solved' ? nextDailyHtml() : ''}
         </section>
 
@@ -207,6 +208,14 @@
     document.getElementById('statsBtn').onclick = () => showStats();
     startCountdown();
     document.querySelectorAll('.tab').forEach((b) => { b.onclick = () => { const open = b.getAttribute('aria-expanded') === 'true'; openLevel = open ? '' : b.dataset.l; const y = scrollY; renderHome(); scrollTo(0, y); const t2 = document.querySelector('.tab[data-l="' + b.dataset.l + '"]'); if (t2) t2.focus(); }; });
+  }
+
+  // Someone who has never solved a case and lands on a medium or hard day gets one quiet link to an easy case first.
+  function warmupHtml(c, status) {
+    if (status !== 'new' || !c.level || c.level === 'easy') return '';
+    if (Object.values(TAI.store.all()).some((r) => r && r.solved)) return '';
+    const n = TAI.levelCases('easy')[0]; if (!n) return '';
+    return `<p class="small warm">New here? Today is ${LEVEL_NAME[c.level].toLowerCase()}. <a href="#/practice/${n}" data-count="warmup-easy-clicked">Warm up with an easy case first (about 5 min)</a></p>`;
   }
 
   function showStats() {
@@ -563,6 +572,7 @@
     if (S.rec.solved) e.after = true;
     S.rec.timeline.push(e); save();
     const i = S.rec.timeline.length - 1;
+    if (i === 0 && !S.rec.solved && window.taiCount) taiCount('first-step-' + (S.daily ? 'daily' : 'practice')); // opened a case and did something
     const y0 = stay && stay.getBoundingClientRect().top;
     // Phones: the check you tapped stays under your thumb while the job box folds; its result opens right below it.
     const tapped = !stay && e.t === 'card' && phone() && document.querySelector(`#picks .qc[data-id="${e.id}"]`);
@@ -953,8 +963,8 @@
 
 
   // ---------------- first-visit tour ----------------
-  // Three short screens, shown once per device (tai.toured). Reopen from "How it works" on the home page.
-  function tourSeen() { try { return localStorage.getItem('tai.toured') === '1'; } catch (e) { return true; } }
+  // Three short screens, opened only from "How it works" on the home page. From v1.15.0 it no longer pops up on a
+  // first visit: it covered "Start investigating" before a newcomer had seen the game.
   function showTour() {
     if (document.querySelector('dialog.tour[open]')) return;
     if (typeof HTMLDialogElement !== 'function') return; // iOS < 15.4: no pop-up support
@@ -1027,7 +1037,6 @@
     const h = a.getAttribute('href'); if (location.hash !== h) location.hash = h;
   });
   route();
-  if (!tourSeen()) showTour();
   window.__tai = { get state() { return S; } };
   // Netlify's free plan can add a fixed "Powered by Netlify" badge (#nl-badge-frame) at the bottom right.
   // If it's there, lift the bottom bar above it so it never covers Byte or Report.

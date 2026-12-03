@@ -4,7 +4,7 @@
    Only runs on the live site, never on localhost or deploy previews. Honours Do Not Track and Global Privacy Control.
    The script loads from gc.zgo.at, outside the service worker's cache, so offline play is untouched;
    if it is blocked or offline, nothing happens.
-   Exposes taiCount(name) for events (case solved, share). */
+   Exposes taiCount(name) for events (case solved, first step in a case, share). */
 (function () {
   'use strict';
   var HOST = '3am-incident-kish.netlify.app';
@@ -45,9 +45,10 @@
   view();
   window.addEventListener('hashchange', function () { if (/^#\/(daily|practice)\//.test(location.hash) || /^#\/?$/.test(location.hash) || !location.hash) view(); });
 
-  // Share and copy buttons on the solved screens (main game and case file #1).
+  // Share and copy buttons on the solved screens (main game and case file #1), "How it works", and links marked data-count.
   document.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest && e.target.closest('#shareBtn, #copy');
-    if (b) event(b.id === 'shareBtn' ? 'share-clicked' : 'copy-result-clicked');
+    var b = e.target && e.target.closest && e.target.closest('#shareBtn, #copy, #howBtn, [data-count]');
+    if (!b) return;
+    event(b.id === 'shareBtn' ? 'share-clicked' : b.id === 'copy' ? 'copy-result-clicked' : b.id === 'howBtn' ? 'how-it-works-opened' : b.getAttribute('data-count'));
   });
 })();

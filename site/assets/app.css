@@ -73,6 +73,8 @@ h2{font-size:1.05rem;margin:26px 0 10px;letter-spacing:-.01em}
 .hero .kicker{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
 .hero h1{font-size:1.45rem;line-height:1.25;margin:6px 0 4px;letter-spacing:-.015em}
 .hero .who{display:flex;gap:10px;align-items:center;margin:10px 0 14px}
+.hero .warm{margin:12px 0 0;position:relative}
+.hero .warm a{color:var(--accent);font-weight:700}
 .av{width:44px;height:44px;flex:none;border-radius:50%;display:block}
 .av svg{width:100%;height:100%;display:block}
 .hero .moon{position:absolute;right:-26px;bottom:-30px;width:110px;height:110px;opacity:.12;pointer-events:none}
