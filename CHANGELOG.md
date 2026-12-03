@@ -14,6 +14,9 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
   had seen the game, and it took three taps to get past. It still opens from "How it works" on the home page.
 - The home page and link previews no longer promise "a 5-minute puzzle": only easy days take about 5 minutes.
   Each day's card already says how long that case takes.
+- On phones the three small tiles ("Spot the odd number", "Tap to check the data", "Say what went wrong") are
+  hidden: they repeat the sentence above them, and without them "Start investigating" fits on the first screen
+  even on a 568-px-tall phone. Laptops and tablets keep them.
 
 ### Added
 - On a medium or hard day, someone who has never solved a case sees one line under "Start investigating":
