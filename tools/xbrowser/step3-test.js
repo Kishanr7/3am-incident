@@ -90,11 +90,11 @@ const SETUPS = [
       if (!(await p.locator('.worked').count())) bugs.push('no hint from Byte after 2 wrong numbers');
       const workedText = await p.textContent('.worked').catch(() => '');
       if (await p.evaluate((t) => t.replace(/\s+/g, ' ').includes(window.__tai.state.c.answerQ.sql.replace(/\s+/g, ' ')), workedText)) bugs.push('Byte shows the full answer query');
-      // write the right query and run -> ✅ under Run, star earned before solving
+      // write the right query and run -> result only (no ✅ under Run), star earned quietly before solving
       const filled = await p.evaluate(() => { const a = window.__tai.state.c.answerQ; return a.sql; });
       await p.fill('#ownSql', filled); await tap('#runOwn'); await sleep(300);
       if (!(await p.evaluate(() => window.__tai.state.rec.star))) bugs.push('correct query did not earn the star');
-      if (!/That returns the real number/.test(await p.textContent('#ownOut'))) bugs.push('no ✅ under Run for the right query on medium');
+      if (/✅|❌|real number/.test(await p.textContent('#ownOut'))) bugs.push('Run says right or wrong on medium');
       // type the right number (money with $ and commas) -> solved
       const v = await p.evaluate(() => { const a = window.__tai.state.c.answerQ; return a.money ? '$' + a.value.toLocaleString('en-US', { minimumFractionDigits: 2 }) : String(a.value); });
       await p.fill('#ans_' + numId, v); await tap('#send'); await sleep(300);

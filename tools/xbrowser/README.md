@@ -26,7 +26,7 @@ node sqltips-test.js http://localhost:8767/site/   # own-SQL tips, several state
 node newtypes-test.js http://localhost:8767/site/  # Daily #12–#22 on a fake clock: all 11 case types, new cast, 10-card deck, 8 setups
 node notesmove-test.js http://localhost:8767/site/ # notes: minimize into the Notes button, reopen in place, drag, arrow keys, remembered position, 8 setups
 node streakui-test.js http://localhost:8767/site/  # a missed day covered by Byte is shown on the week, the streak button and in words, 8 setups
-node runinplace-test.js http://localhost:8767/site/ # Run on your own query or the bonus query keeps the page still; pass/fail and the result show right under Run, 10 setups
+node runinplace-test.js http://localhost:8767/site/ # Run on your own query or the bonus query keeps the page still; the result (never right/wrong) shows right under Run, 10 setups
 node hints-test.js http://localhost:8767/site/   # four wrong numbers on a medium and a hard case: one more hint from Byte each time, never the full answer query, then the right number solves it; 11 setups
 node home-url-test.js http://localhost:8767/site/ # the home address has no #; old #/ links tidied; logo, back arrow, Back/Forward; Chrome, WebKit, iPhone
 node stats-test.js                                 # visit counts (GoatCounter stubbed, never real), privacy page, 404, CSP from site/_headers, SEO files; 8 setups. Pass a deploy-preview or live URL to test there

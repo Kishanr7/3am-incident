@@ -123,8 +123,9 @@
         const leak = r.values.some((row) => { const d = row.find((x) => typeof x === 'string' && /^\d{4}-\d\d-\d\d/.test(x)); return row.some((x) => typeof x === 'number' && TAI.matchesAnswer(c, x)) && !(d && d.slice(0, 10) !== c.D); });
         if (leak) fail('check "' + card.title + '" shows the real number');
       }
-      // easy (v3) and medium: Run says whether your own query returns the real number. No level hands over a query.
-      if ((v3easy || (c.typed && c.level === 'medium')) && !c.sayHit) fail('Run does not say pass or fail on ' + c.level);
+      // easy (v3) and medium: the SQL box names the number to find. No level hands over a query, and Run never judges it.
+      if ((v3easy || (c.typed && c.level === 'medium')) && !c.askFind) fail('the SQL box does not say what to find on ' + c.level);
+      if ('sayHit' in c) fail('a case still asks Run to say right or wrong');
       if (c.fillIn) fail('a case still hands over a fill-in query');
       // A wrong cause's explanation must not state the real number: a player who picks it would be handed the answer.
       {
