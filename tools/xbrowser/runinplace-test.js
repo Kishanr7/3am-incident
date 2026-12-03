@@ -17,7 +17,7 @@ const SETUPS = [
   ['Mac Chrome', chromium, { viewport: { width: 1280, height: 800 } }],
   ['iPad Mini (WebKit)', webkit, D('iPad Mini landscape')],
 ];
-const EASY = 1, HARD = 76, STAR = 2; // practice cases: easy (own SQL with pass/fail), hard (own SQL, no verdict), easy solved beforehand (bonus)
+const EASY = 1, HARD = 76, STAR = 2; // practice cases: easy and hard (own SQL, result only, no right/wrong), easy solved beforehand (bonus)
 
 (async () => {
   let fails = 0;
@@ -49,9 +49,11 @@ const EASY = 1, HARD = 76, STAR = 2; // practice cases: easy (own SQL with pass/
 
       await open(EASY); let s = await answer(EASY);
       let [a, z, out] = await runOwn(s.wrong); still('easy, wrong query', a, z);
-      if (!/❌/.test(out) || !/not the real number|no rows/.test(out)) bugs.push('easy wrong query: no fail verdict: ' + out.slice(0, 80));
+      if (/✅|❌|real number/.test(out)) bugs.push('easy wrong query: Run says right or wrong: ' + out.slice(0, 80));
+      if (!/Ran at/.test(out)) bugs.push('easy wrong query: no "Ran at" line: ' + out.slice(0, 80));
       [a, z, out] = await runOwn(s.right); still('easy, right query', a, z);
-      if (!/✅/.test(out)) bugs.push('easy right query: no pass verdict: ' + out.slice(0, 80));
+      if (/✅|❌|real number/.test(out)) bugs.push('easy right query: Run says right or wrong: ' + out.slice(0, 80));
+      if (!(await p.locator('#feed .entry.active table').count())) bugs.push('easy: result table not shown under Run');
       [a, z, out] = await runOwn('SELEC nonsense'); still('SQL error', a, z);
       if (!/SQL error/.test(out)) bugs.push('no SQL error shown under Run: ' + out.slice(0, 80));
       if (await p.evaluate(() => document.activeElement && document.activeElement.closest && !!document.activeElement.closest('#feed'))) bugs.push('focus jumped to the feed');

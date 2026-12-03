@@ -247,7 +247,7 @@
   // The line under today's case: level, time, and from Daily #22 how many questions (easy 2, medium 3, hard 4).
   function levelHint(c) {
     const n = c.questions.length;
-    if (n <= 2) return c.level === 'easy' && c.sayHit ? 'Easy · about 5 min · pick the answers, write one short query' : LEVEL_HINT[c.level];
+    if (n <= 2) return c.level === 'easy' && c.askFind ? 'Easy · about 5 min · pick the answers, write one short query' : LEVEL_HINT[c.level];
     return c.level === 'medium' ? 'Medium · about 10 min · 3 questions, write one short query' : 'Hard · 15–20 min · 4 questions, write your own SQL (a laptop helps)';
   }
   function openCase(kind, id) {
@@ -359,7 +359,7 @@
           <div class="console">
             <details class="card own" open>
               <summary>Write your own SQL <span class="dbtag">SQLite</span></summary>
-              ${c.sayHit && c.answerQ ? '<p class="small" style="margin:6px 0 0">Find ' + esc(c.answerQ.what) + ' with your own query. Run tells you when it returns the real number. Copy text exactly as the data shows it: <code>\'Abc\'</code> and <code>\'abc\'</code> are different values.</p>' : ''}
+              ${c.askFind && c.answerQ ? '<p class="small" style="margin:6px 0 0">Write a query to find ' + esc(c.answerQ.what) + ', then give it in the Report. Copy text exactly as the data shows it: <code>\'Abc\'</code> and <code>\'abc\'</code> are different values.</p>' : ''}
               <div class="ctools"><details class="schemaf"><summary>Tables and columns</summary><div class="schema">${schema}</div></details>
               ${dialectHtml()}</div>
               <label class="sr" for="ownSql">Your SQL</label>
@@ -496,14 +496,12 @@
     return tips.length ? `<div class="tips">${tips.map((t) => `<p>${t}</p>`).join('')}</div>` : '';
   }
 
-  // Pass or fail for one run of your SQL. Only easy and medium say whether the real number is in
-  // the result; on hard, finding it is the job, so the result is shown as it is.
+  // One run of your SQL shows its result only, on every level. Whether the number is right is
+  // judged in the Report (and by the bonus query once solved), never under Run (Kishan, v1.14.0).
   function verdictHtml(run, at) {
     const rows = run.list.some((r) => r.values.length);
     return run.err ? `<p class="verdict bad">❌ SQL error: ${esc(run.err)}</p>`
-      : !S.c.sayHit ? `<p class="verdict">Ran at ${at}. The result is below.</p>`
-      : runHit(run) ? `<p class="verdict ok">✅ That returns the real number. Put it in the Report.</p>`
-      : `<p class="verdict bad">❌ ${rows ? 'It ran, but that is not the real number yet.' : 'It ran, but returned no rows.'} Compare it with what the checks show.</p>`;
+      : `<p class="verdict">Ran at ${at}. ${rows ? 'The result is below.' : 'It returned no rows.'}</p>`;
   }
   function ran(id) { return S.rec.timeline.some((e) => e.t === 'card' && e.id === id); }
   function pawTarget() { const h = S.rec.timeline.filter((e) => e.t === 'hint' && e.id); const last = h[h.length - 1]; return last && !ran(last.id) ? last.id : null; }
@@ -603,11 +601,9 @@
     const out = document.getElementById('ownOut'), btn = document.getElementById('runOwn'), y0 = btn.getBoundingClientRect().top;
     const i = push({ t: 'sql', sql }, btn);
     const run = ownRun(sql);
-    // Pass or fail for this attempt, right under the Run button. Only easy and medium say
-    // whether the real number is in the result; on hard, finding it is the job, so the result is shown as it is.
+    // The result of this attempt, right under the Run button; no right/wrong on any level.
     const at = clockText(START_MIN + STEP_MIN * (i + 1));
-    const rows = run.list.some((r) => r.values.length);
-    const verdict = verdictHtml(run, at, rows);
+    const verdict = verdictHtml(run, at);
     out.style.minHeight = out.offsetHeight + 'px'; // never shrinks between runs, so a panel scrolled to its end can't jump
     out.innerHTML = verdict;
     keepAt(btn, y0);

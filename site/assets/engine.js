@@ -184,7 +184,8 @@
      v2 (from LEVEL2_FROM): medium also hides one of the usual checks, hard hides three.
      v3 (from LEVEL3_FROM): easy no longer has a check that prints the real number; it says pass or fail on Run, as
         medium does, and two red herrings; Sunday becomes easy, so a week is 3 easy, 2 medium, 2 hard.
-     From v1.12.0 no level hands over a fill-in query: everyone writes their own SQL (sayHit = pass or fail on Run). */
+     From v1.12.0 no level hands over a fill-in query: everyone writes their own SQL (askFind = the SQL box says which number to find).
+     From v1.14.0 Run never says right or wrong on any level: only the Report judges the number. */
   TAI.LEVEL2_FROM = '2026-11-23';
   TAI.LEVEL3_FROM = '2026-11-24';
   const NEWEST = 3;
@@ -195,11 +196,11 @@
     if (level === 'easy') {
       const herrings = c.cards.filter((x) => !x.key).slice(0, gen >= 3 ? 2 : 1);
       c.cards = c.cards.filter((x) => x.key || herrings.indexOf(x) >= 0);
-      if (gen >= 3) { fixCards(c); c.sayHit = true; c.hardNote = 'Easy case: pick the answers from the options. No check shows the real number by itself: write a short query in the SQL box to find it.'; }
+      if (gen >= 3) { fixCards(c); c.askFind = true; c.hardNote = 'Easy case: pick the answers from the options. No check shows the real number by itself: write a short query in the SQL box to find it.'; }
       return c;
     }
     c.typed = true;
-    if (level === 'medium') c.sayHit = true; // easy and medium: Run says whether your query returns the real number
+    if (level === 'medium') c.askFind = true; // easy and medium: the SQL box names the number to find
     fixCards(c);
     // Hard hides three checks, but always leaves one key check besides the dashboard.
     const k = gen === 1 ? (level === 'hard' ? 2 : 0) : (level === 'hard' ? (c.chain[3] === 'dash' ? 2 : 3) : 1);

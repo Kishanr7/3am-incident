@@ -7,6 +7,22 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-03: Run shows the result only
+
+### Changed
+- Running your own SQL now only shows the result, on every level. Easy and medium cases no longer say
+  "✅ That returns the real number" or "❌ It ran, but that is not the real number yet" under Run: finding the
+  number is the puzzle, and the Report is where it is judged. A query that returns no rows says so plainly.
+- The line above the SQL box now says "Write a query to find …, then give it in the Report".
+- Old daily and practice cases get the same change, including queries already saved in their evidence.
+- The ⭐ bonus is unchanged: a query that returns the real number still earns it, and the bonus box on the
+  solved screen still says whether your query proves it.
+
+### Tests
+- Self-test: no case may set the old pass/fail flag, and easy/medium must name the number to find.
+- `runinplace-test.js` and `step3-test.js`: Run shows no ✅/❌ on easy, medium or hard, and the result table
+  appears right under Run.
+
 ## [1.13.1] - 2026-12-02: Case file #1 hidden for now
 
 ### Changed
