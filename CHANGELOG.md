@@ -7,6 +7,16 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.15.1] - 2026-12-04: Docs match the game again
+
+### Fixed
+- README: the difficulty paragraph no longer says Run tells you when your query returns the real number. Since
+  1.14.0 Run only shows the output, and only the Report judges.
+- README: the second screenshot (`docs/investigating.png`) is retaken. The old one still showed the fill-in query box
+  ("Replace ___ with the right value") that 1.12.0 removed.
+- The sitemap gives the home page's real last change (3 Dec).
+- CHANGELOG: compare links for 1.14.0, 1.15.0 and this release.
+
 ## [1.15.0] - 2026-12-03: Home page goes straight to play
 
 ### Changed
@@ -438,7 +448,10 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 - Daily cases from seven generated case types, a practice library of 100 cases, streaks, the cast, and an installable
   app that works offline.
 
-[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.13.1...HEAD
+[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.15.1...HEAD
+[1.15.1]: https://github.com/Kishanr7/3am-incident/compare/v1.15.0...v1.15.1
+[1.15.0]: https://github.com/Kishanr7/3am-incident/compare/v1.14.0...v1.15.0
+[1.14.0]: https://github.com/Kishanr7/3am-incident/compare/v1.13.1...v1.14.0
 [1.13.1]: https://github.com/Kishanr7/3am-incident/compare/v1.13.0...v1.13.1
 [1.13.0]: https://github.com/Kishanr7/3am-incident/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/Kishanr7/3am-incident/compare/v1.11.1...v1.12.0
