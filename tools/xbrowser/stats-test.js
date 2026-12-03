@@ -79,9 +79,13 @@ function serveLocal(route) {
       const resp = await p.goto(BASE); await p.waitForSelector('#statsBtn', { timeout: 20000 }); await settle(); await csp();
       const h = resp.headers();
       if (!/script-src[^;]*gc\.zgo\.at/.test(h['content-security-policy'] || '')) bugs.push('no CSP header allowing gc.zgo.at on home');
-      // Practice case: open, solve, copy result
+      // How it works (opens the tour), then close it
+      await p.click('#howBtn'); await p.waitForSelector('dialog.tour[open]', { timeout: 5000 }).catch(() => bugs.push('How it works did not open'));
+      await p.keyboard.press('Escape'); await settle();
+      // Practice case: open, one check (first step), solve, copy result
       await p.evaluate(() => { location.hash = '#/practice/7'; });
       await p.waitForSelector('#send', { timeout: 20000 }); await settle();
+      await p.evaluate(() => document.querySelector('#picks .qc').click()); await settle();
       await p.evaluate(() => { const c = window.__tai.state.c; for (const q of c.questions) { const ty = document.getElementById('ans_' + q.id); if (ty) { ty.value = String(c.answerQ.value); ty.dispatchEvent(new Event('input')); continue; } const o = q.options.find((x) => x.correct); document.querySelector(`input[name="${q.id}"][value="${o.id}"]`).click(); } document.getElementById('send').click(); });
       await p.waitForSelector('#copy', { timeout: 10000 }); await p.click('#copy').catch(() => {}); await settle();
       const level = await p.evaluate(() => window.__tai.state.c.level);
@@ -100,7 +104,7 @@ function serveLocal(route) {
       const r404 = await p.goto(BASE + 'no-such-page/'); await settle(); await csp();
       if (r404.status() !== 404) bugs.push('missing page returns ' + r404.status());
       if (!(await p.locator('h1', { hasText: '404' }).count())) bugs.push('404 page not shown');
-      const want = ['/', '/practice/7', 'solved-practice-' + level + ' (event)', 'copy-result-clicked (event)', '/daily/' + todayIso, 'beat-my-time-link-opened (event)', '/case-1/', '/privacy/'];
+      const want = ['/', 'how-it-works-opened (event)', '/practice/7', 'first-step-practice (event)', 'solved-practice-' + level + ' (event)', 'copy-result-clicked (event)', '/daily/' + todayIso, 'beat-my-time-link-opened (event)', '/case-1/', '/privacy/'];
       if (!COUNTS) { if (hits.length) bugs.push('counted on a non-live host: ' + hits.join(', ')); }
       else for (const w of want) if (!hits.includes(w)) bugs.push('not counted: ' + w);
       if (hits.includes('AUTO-ONLOAD')) bugs.push('GoatCounter counted on load by itself (double count)');
