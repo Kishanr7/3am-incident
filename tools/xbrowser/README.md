@@ -12,7 +12,7 @@ Runs the real game in the three browser engines that matter, at real device size
 | Android | Pixel 7, Galaxy S9+ at 320 px (Chrome, touch) |
 | iPad | iPad Mini landscape (WebKit, touch) |
 
-For every setup: first-visit tour, today's case by real taps (a check, Byte, own SQL, a wrong report then a right one, copy result), home page (sideways scroll, theme switch, practice levels, stats, streak code in and out, Escape), **all 107 cases with every check opened**, case 1, offline. Text boxes must be 16 px or larger on touch screens (iPhone zooms otherwise). Also checks the daily case in five time zones.
+For every setup: first visit (no pop-up, Start on the first screen, easy warm-up link on medium/hard days), the tour from "How it works", today's case by real taps (a check, Byte, own SQL, a wrong report then a right one, copy result), home page (sideways scroll, theme switch, practice levels, stats, streak code in and out, Escape), **all 107 cases with every check opened**, case 1, offline. Text boxes must be 16 px or larger on touch screens (iPhone zooms otherwise). Also checks the daily case in five time zones.
 
 ```bash
 cd tools/xbrowser

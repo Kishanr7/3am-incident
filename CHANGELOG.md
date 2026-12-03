@@ -7,6 +7,29 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-03: Home page goes straight to play
+
+### Changed
+- The "How it works" tour no longer pops up on a first visit. It covered "Start investigating" before a newcomer
+  had seen the game, and it took three taps to get past. It still opens from "How it works" on the home page.
+- The home page and link previews no longer promise "a 5-minute puzzle": only easy days take about 5 minutes.
+  Each day's card already says how long that case takes.
+- On phones the three small tiles ("Spot the odd number", "Tap to check the data", "Say what went wrong") are
+  hidden: they repeat the sentence above them, and without them "Start investigating" fits on the first screen
+  even on a 568-px-tall phone. Laptops and tablets keep them.
+
+### Added
+- On a medium or hard day, someone who has never solved a case sees one line under "Start investigating":
+  "New here? Today is medium. Warm up with an easy case first (about 5 min)", linking to the first easy practice case.
+- Three more visit-count events, so we can see where new players stop: the first check or query in a case
+  (`first-step-daily`, `first-step-practice`), "How it works" opened, and the warm-up link tapped. The privacy
+  page lists them. Still no cookies and nothing personal.
+
+### Tests
+- `xtest.js`: no pop-up on a first visit, "Start investigating" on the first screen, the warm-up link on medium
+  and hard days only, and the tour opened from "How it works".
+- `stats-test.js`: the new events are counted.
+
 ## [1.14.0] - 2026-12-03: Run shows the result only
 
 ### Changed

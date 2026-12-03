@@ -89,10 +89,20 @@ async function runProfile([platform, label, engine, ctxOpts, launchOpts]) {
   const touch = !!ctxOpts.hasTouch;
   const tap = (sel) => (touch ? page.tap(sel) : page.click(sel));
   try {
-    // 1. First visit: tour
+    // 1. First visit: no pop-up; Start is on the first screen; "How it works" opens the tour
     await page.goto(BASE + '#/', { waitUntil: 'load' });
-    await page.waitForSelector('dialog.tour[open]', { timeout: 8000 }).catch(() => res.bugs.push('tour did not appear on first visit'));
-    await page.evaluate(() => document.fonts && document.fonts.ready);
+    await page.waitForSelector('#howBtn', { timeout: 15000 });
+    await page.evaluate(() => document.fonts && document.fonts.ready); await sleep(1000);
+    if (await page.locator('dialog.tour[open]').count()) res.bugs.push('tour popped up by itself on first visit');
+    { const sb = await page.locator('.hero a.btn.primary').boundingBox().catch(() => null); const v0 = page.viewportSize();
+      if (!sb || sb.y + sb.height > v0.height) res.bugs.push('Start button not on the first screen: ' + JSON.stringify(sb) + ' vs ' + v0.height); }
+    { const lv = await page.evaluate(() => { const l = document.querySelector('.hero .lvl'); return l ? l.className.replace(/.*lvl-/, '') : ''; });
+      const w = await page.locator('.hero .warm a').getAttribute('href').catch(() => null);
+      if (lv && lv !== 'easy' && !/^#\/practice\/\d+$/.test(w || '')) res.bugs.push('no easy warm-up link for a new player on a ' + lv + ' day');
+      if ((!lv || lv === 'easy') && w) res.bugs.push('warm-up link shown on an easy day'); }
+    await shot('0-first-visit');
+    await tap('#howBtn');
+    await page.waitForSelector('dialog.tour[open]', { timeout: 8000 }).catch(() => res.bugs.push('How it works did not open the tour'));
     await sleep(300); await shot('1-tour');
     const tourBox = await page.locator('dialog.tour').boundingBox().catch(() => null);
     const vp = page.viewportSize();

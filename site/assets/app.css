@@ -51,6 +51,8 @@ button.pill{cursor:pointer;min-height:40px;min-width:40px;justify-content:center
 .steps{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .steps li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 6px;font-size:.8rem;font-weight:700;text-align:center;line-height:1.25}
 .steps li span{display:block;font-size:1.25rem;margin-bottom:2px}
+/* Phones: the three tiles repeat the sentence above them; without them "Start investigating" fits on the first screen */
+@media (max-width:599px){.intro .steps{display:none}.intro{margin-bottom:8px}.intro .how{margin-top:0}.hero .who{margin:6px 0 8px}.hero .lvl{margin-bottom:8px}}
 .crew{margin-top:22px}
 .crew summary{cursor:pointer;font-family:var(--display);font-variation-settings:"SOFT" 100;font-weight:600;font-size:1.1rem;padding:6px 0}
 .crew .cast{margin-top:8px}
@@ -73,6 +75,8 @@ h2{font-size:1.05rem;margin:26px 0 10px;letter-spacing:-.01em}
 .hero .kicker{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
 .hero h1{font-size:1.45rem;line-height:1.25;margin:6px 0 4px;letter-spacing:-.015em}
 .hero .who{display:flex;gap:10px;align-items:center;margin:10px 0 14px}
+.hero .warm{margin:12px 0 0;position:relative}
+.hero .warm a{color:var(--accent);font-weight:700}
 .av{width:44px;height:44px;flex:none;border-radius:50%;display:block}
 .av svg{width:100%;height:100%;display:block}
 .hero .moon{position:absolute;right:-26px;bottom:-30px;width:110px;height:110px;opacity:.12;pointer-events:none}
