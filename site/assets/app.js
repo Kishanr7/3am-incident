@@ -189,7 +189,7 @@
         </div>
         <div class="hside">
         <h2 id="practice">Practice</h2>
-        <p class="small muted" style="margin-top:-4px">${TAI.PRACTICE_COUNT} more cases. Hard ones make you write a little SQL.</p>
+        <p class="small muted" style="margin-top:-4px">${st.practiceTotal} more cases. Hard ones make you write a little SQL.</p>
         <div class="tabs" aria-label="Difficulty">${['easy', 'medium', 'hard'].map((l) => `<button class="tab" data-l="${l}" aria-expanded="${l === lvl}" aria-controls="lib">${LEVEL_NAME[l]} <span class="muted">${done[l]}/${TAI.levelCases(l).length}</span></button>`).join('')}</div>
         ${lvl ? `<nav class="lib" id="lib" aria-label="${LEVEL_NAME[lvl]} practice cases">${lib}</nav>` : ''}
 
@@ -224,7 +224,7 @@
     const dlg = document.createElement('dialog');
     dlg.innerHTML = `<h2 style="margin-top:0">Your stats</h2>
       <div class="stats"><div><b>${st.played}</b><span>played</span></div><div><b>${st.solved}</b><span>solved</span></div><div><b>${st.current}</b><span>streak</span></div><div><b>${st.best}</b><span>best</span></div></div>
-      <p class="small" style="margin:0 0 8px">Practice cases solved: <b>${st.practiceSolved}</b> / ${TAI.PRACTICE_COUNT}</p>
+      <p class="small" style="margin:0 0 8px">Practice cases solved: <b>${st.practiceSolved}</b> / ${st.practiceTotal}</p>
       <p class="small" style="margin:0 0 8px">🛡️ <b>Streak protection:</b> Byte covers one missed day a week. ${st.coverReady ? 'Ready if you need it.' : `Used for ${U.fmtDay(st.lastCover)}; ready again on ${U.fmtDay(U.addDays(st.lastCover, 7))}.`}</p>
       <p class="small muted">No account needed: your streak lives in this browser. To keep it on another phone or laptop, copy your streak code there.</p>
       <div class="row"><button class="btn" id="exp" type="button">Copy streak code</button></div>
@@ -239,14 +239,21 @@
     };
     dlg.querySelector('#impBtn').onclick = () => {
       const n = TAI.store.importCode(dlg.querySelector('#imp').value);
-      dlg.querySelector('#impNote').textContent = n < 0 ? 'That doesn’t look like a streak code.' : n === 0 ? 'Nothing new in that code.' : 'Added ' + n + (n === 1 ? ' solved day.' : ' solved days.');
+      dlg.querySelector('#impNote').textContent = n < 0 ? 'That doesn’t look like a streak code.' : n === 0 ? 'Nothing new in that code.' : 'Added ' + n + (n === 1 ? ' solved case.' : ' solved cases.');
     };
   }
 
   // ---------------- case ----------------
   let S = null; // { c, db, rec, iso }
 
-  function save() { TAI.store.put(S.key, S.rec); }
+  function save() {
+    const current = TAI.store.get(S.key);
+    if (current && current !== S.rec) {
+      toast('This case changed in another tab. Reopen it to continue from the saved result.');
+      return;
+    }
+    TAI.store.put(S.key, S.rec);
+  }
   const actions = () => S.rec.timeline.length;
   function clockMin() { return START_MIN + STEP_MIN * actions(); }
   function clockText(m) { const h = 8 + Math.floor(m / 60), mm = m % 60; return U.pad(h) + ':' + U.pad(mm); }
@@ -261,7 +268,7 @@
   }
   function openCase(kind, id) {
     const t = today();
-    if (kind === 'daily' && (id < TAI.EPOCH || id > t)) { goHome(true); return; }
+    if (kind === 'daily' && (!U.validDay(id) || id < TAI.EPOCH || id > t)) { goHome(true); return; }
     if (kind === 'practice' && !(id >= 1 && id <= TAI.PRACTICE_COUNT)) { goHome(true); return; }
     app.innerHTML = '<div class="wrap"><div class="loading" role="status">Waking up the warehouse…</div></div>';
     const token = openCase.token;
@@ -572,7 +579,12 @@
     if (S.rec.solved) e.after = true;
     S.rec.timeline.push(e); save();
     const i = S.rec.timeline.length - 1;
-    if (i === 0 && !S.rec.solved && window.taiCount) taiCount('first-step-' + (S.daily ? 'daily' : 'practice')); // opened a case and did something
+    if (!S.rec.solved && window.taiCount) {
+      const isHint = e.t === 'hint';
+      if (S.rec.timeline.findIndex((step) => (step.t === 'hint') === isHint) === i) {
+        taiCount((isHint ? 'first-hint-' : 'first-step-') + (S.daily ? 'daily' : 'practice'));
+      }
+    }
     const y0 = stay && stay.getBoundingClientRect().top;
     // Phones: the check you tapped stays under your thumb while the job box folds; its result opens right below it.
     const tapped = !stay && e.t === 'card' && phone() && document.querySelector(`#picks .qc[data-id="${e.id}"]`);
@@ -839,8 +851,10 @@
     if (!ok) toast('Maya: “That doesn’t add up. Try again.”');
   }
 
+  const hasTime = (rec) => !rec.imported && Number.isFinite(rec.solvedAt);
   function shareText() {
     const { c, rec } = S;
+    if (!hasTime(rec)) return `🕒 3 a.m. Incident · ${S.label}\nCase closed ✓`;
     const grid = rec.timeline.filter((e) => !e.after).map((e) => {
       if (e.t === 'hint') return '🐾';
       if (e.t === 'sql') return '🟪';
@@ -858,6 +872,7 @@
 
   function renderSolved(box) {
     const { c, rec } = S;
+    const timed = hasTime(rec);
     const L = c.lesson; const late = rec.solvedAt > MEETING_MIN;
     const daily = S.daily && rec.solvedOn === S.iso;
     const st = TAI.streaks(today());
@@ -865,20 +880,20 @@
     const next = nx && nx <= TAI.PRACTICE_COUNT ? `<a class="btn" href="#/practice/${nx}">Next case →</a>` : '';
     box.innerHTML = `<h2 id="reportTitle" class="sr">Case closed</h2>
       <div class="card win">
-        <div class="msg">${av(c.closing.who)}<div class="bubble"><span class="name">${CAST[c.closing.who].name} · ${clockText(rec.solvedAt)}</span>${esc(c.closing.text)}</div></div>
-        <h2 class="closed">${late ? '✓ Case closed, a little late' : '✓ Case closed before 9:00'}</h2>
-        <div class="stats">
+        <div class="msg">${av(c.closing.who)}<div class="bubble"><span class="name">${CAST[c.closing.who].name}${timed ? ' · ' + clockText(rec.solvedAt) : ''}</span>${esc(c.closing.text)}</div></div>
+        <h2 class="closed">${!timed ? '✓ Case closed' : late ? '✓ Case closed, a little late' : '✓ Case closed before 9:00'}</h2>
+        ${timed ? `<div class="stats">
           <div><b>${clockText(rec.solvedAt)}</b><span>closed at</span></div>
           <div><b>${rec.queries}</b><span>${rec.queries === 1 ? 'query' : 'queries'}</span></div>
           <div><b>${rec.reports.length}</b><span>${rec.reports.length === 1 ? 'report' : 'reports'}</span></div>
           ${daily ? `<div><b>🔥 ${st.current}</b><span>day streak${st.covered.length ? ' · 🐾 ' + st.covered.length + ' covered' : ''}</span></div>` : ''}
-        </div>
+        </div>` : '<p class="small muted">Imported from a streak code. Finish time and query counts aren’t included.</p>'}
         <p class="small muted" style="margin:0">${daily ? '' : S.practice ? 'Practice case: it doesn’t count towards your streak.' : 'Archive case: streaks only count on the day.'}</p>
-        ${vsResult()}
+        ${timed ? vsResult() : ''}
         <div class="row">${canShare() ? '<button class="btn primary" id="shareBtn" type="button">Share</button><button class="btn" id="copy" type="button">Copy</button>' : '<button class="btn primary" id="copy" type="button">Copy result</button>'}${next}<a class="btn" href="./" data-home>Home</a></div>
         <details class="sharebox"><summary>What you’ll share</summary>
           <div class="share" id="shareText">${esc(shareText())}</div>
-          <p class="small muted" style="margin:6px 0 0">Each square is one step: 🟦 a key check · ⬜ another check · 🟪 your own SQL · 🐾 a hint from Byte${rec.star ? ' · ⭐ proved with SQL' : ''}. Your friend gets a link to beat your time.</p>
+          ${timed ? `<p class="small muted" style="margin:6px 0 0">Each square is one step: 🟦 a key check · ⬜ another check · 🟪 your own SQL · 🐾 a hint from Byte${rec.star ? ' · ⭐ proved with SQL' : ''}. Your friend gets a link to beat your time.</p>` : ''}
         </details>
         ${nextDailyHtml()}
         ${solvedCount() <= 2 ? installCard('solved') : ''}

@@ -67,7 +67,7 @@ Everything runs in the player's browser: a real SQLite engine ([sql.js](https://
 
 **Search engines.** `site/index.html` and `site/case-1/` carry a description, canonical URL, Open Graph and Twitter tags and JSON-LD (`WebSite` + `VideoGame`); the home page has a short static intro that the app replaces on load, so crawlers that don't run JavaScript still read what the game is. `site/sitemap.xml` lists the two public pages (home and privacy); update `lastmod` when their text changes. Google Search Console ownership is verified by `site/google5911b0789f211ac9.html` (keep it); Bing imports it from Search Console. Another service's `<meta>` tag goes where `site/index.html` says so.
 
-Progress and streaks live in the browser's local storage. To move a streak to another device, use **Stats → Copy streak code** and paste it on the other device. Accounts are deliberately postponed (see `VISION.md`).
+Progress and streaks live in the browser's local storage. To move a streak to another device, use **Stats → Copy streak code** and paste it on the other device. The code carries which cases you solved and which daily cases counted toward your streak. Your queries, notes and finish times stay on the original device. Importing keeps any work already on the receiving device. Accounts are deliberately postponed (see `VISION.md`).
 
 ## How the cases are made
 

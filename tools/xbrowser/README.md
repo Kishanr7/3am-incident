@@ -29,6 +29,7 @@ node streakui-test.js http://localhost:8767/site/  # a missed day covered by Byt
 node runinplace-test.js http://localhost:8767/site/ # Run on your own query or the bonus query keeps the page still; the result (never right/wrong) shows right under Run, 10 setups
 node hints-test.js http://localhost:8767/site/   # four wrong numbers on a medium and a hard case: one more hint from Byte each time, never the full answer query, then the right number solves it; 11 setups
 node home-url-test.js http://localhost:8767/site/ # the home address has no #; old #/ links tidied; logo, back arrow, Back/Forward; Chrome, WebKit, iPhone
+node progress-test.js http://localhost:8767/site/ # cross-tab saves, legacy and imported progress, listed cases, long headlines and invalid dates on 6 setups
 node stats-test.js                                 # visit counts (GoatCounter stubbed, never real), privacy page, 404, CSP from site/_headers, SEO files; 8 setups. Pass a deploy-preview or live URL to test there
 node perf-test.js https://3am-incident-kish.netlify.app/  # page speed like Lighthouse mobile (Pixel 7, 4x CPU, slow 4G): FCP, LCP, CLS, KB; first and repeat visit
 node responsive-test.js http://localhost:8767/site/ [--shots] # every screen at 26 sizes (280 px to 4K, short landscape) in Chrome + 8 in WebKit: no sideways scroll, nothing off screen, 32 px+ tap targets on touch, nothing under the bottom bar

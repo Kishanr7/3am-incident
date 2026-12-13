@@ -41,6 +41,7 @@
   const MS_DAY = 86400000;
   function toUTC(iso) { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d); }
   function fromUTC(ms) { const d = new Date(ms); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+  const validDay = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && fromUTC(toUTC(iso)) === iso;
   const addDays = (iso, n) => fromUTC(toUTC(iso) + n * MS_DAY);
   const diffDays = (a, b) => Math.round((toUTC(a) - toUTC(b)) / MS_DAY);
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -72,7 +73,7 @@
     return out;
   }
 
-  TAI.util = { mulberry32, hash, tools, pad, addDays, diffDays, fmtDay, fmtShort, dow, ts, todayISO, round2, num, money, pct, distractors };
+  TAI.util = { mulberry32, hash, tools, pad, addDays, diffDays, fmtDay, fmtShort, dow, ts, todayISO, validDay, round2, num, money, pct, distractors };
 
   // ---------- case catalogue ----------
   TAI.TEMPLATES = TAI.TEMPLATES || [];
@@ -292,38 +293,84 @@
   TAI.buildDb = buildDb; TAI.query = query; TAI.queryAll = queryAll;
 
   // ---------- this browser's saved progress ----------
-  const KEY = 'tai.v1';
-  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || { cases: {} }; } catch (e) { return { cases: {} }; } }
-  function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* private mode: progress lasts this visit only */ } }
-  let mem = load();
+  // Keep the old snapshot as a fallback. New writes touch one case only, even
+  // when two tabs are working on different cases at the same time.
+  const KEY = 'tai.v1', PREFIX = KEY + '.case.';
+  const cases = Object.create(null);
+  function load() {
+    try {
+      const old = JSON.parse(localStorage.getItem(KEY));
+      if (old && old.cases) Object.assign(cases, old.cases);
+    } catch (e) { /* No readable legacy save. */ }
+    try {
+      for (const key of Object.keys(localStorage)) {
+        if (!key.startsWith(PREFIX)) continue;
+        try { cases[key.slice(PREFIX.length)] = JSON.parse(localStorage.getItem(key)); }
+        catch (e) { /* One bad record should not hide the others. */ }
+      }
+    } catch (e) { /* Storage disabled. */ }
+  }
+  load();
+  window.addEventListener('storage', (e) => {
+    if (e.key === null || e.key === KEY) {
+      for (const id of Object.keys(cases)) delete cases[id];
+      load();
+    } else if (e.key.startsWith(PREFIX)) {
+      const id = e.key.slice(PREFIX.length);
+      try {
+        const value = localStorage.getItem(e.key);
+        if (value === null) delete cases[id];
+        else cases[id] = JSON.parse(value);
+      } catch (err) { /* Keep the last readable record. */ }
+    }
+  });
   const store = {
-    get: (iso) => mem.cases[iso] || null,
-    put: (iso, rec) => { mem.cases[iso] = rec; save(mem); },
-    all: () => mem.cases,
-    reset: () => { mem = { cases: {} }; save(mem); },
+    get: (id) => cases[id] || null,
+    put(id, rec) {
+      cases[id] = rec;
+      try { localStorage.setItem(PREFIX + id, JSON.stringify(rec)); }
+      catch (e) { /* Private mode: progress lasts this visit only. */ }
+    },
+    all: () => cases,
+    reset() {
+      for (const id of Object.keys(cases)) delete cases[id];
+      try {
+        localStorage.removeItem(KEY);
+        for (const key of Object.keys(localStorage)) if (key.startsWith(PREFIX)) localStorage.removeItem(key);
+      } catch (e) { /* Storage disabled. */ }
+    },
   };
   TAI.store = store;
   // Move progress to another device without an account: a short code holding only which days were solved.
   store.exportCode = () => {
-    const rows = Object.entries(mem.cases).filter(([d, r]) => r.solved && /^\d{4}-/.test(d)).map(([d, r]) => d.replace(/-/g, '') + (r.solvedOn === d ? '1' : '0'));
-    for (const [k, r] of Object.entries(mem.cases)) if (r.solved && /^p\d+$/.test(k)) rows.push(k);
+    const rows = Object.entries(cases).filter(([d, r]) => r.solved && validDay(d)).map(([d, r]) => d.replace(/-/g, '') + (r.solvedOn === d ? '1' : '0'));
+    for (const [k, r] of Object.entries(cases)) if (r.solved && /^p\d+$/.test(k)) rows.push(k);
     return 'TAI1-' + btoa(rows.join('.')).replace(/=+$/, '');
   };
   store.importCode = (code) => {
-    const m = String(code || '').trim().match(/^TAI1-([A-Za-z0-9+/]+)$/);
+    const m = String(code || '').trim().match(/^TAI1-([A-Za-z0-9+/]*)$/);
     if (!m) return -1;
+    if (!m[1]) return 0;
     let txt; try { txt = atob(m[1]); } catch (e) { return -1; }
-    let n = 0;
+    // Validate the full code before saving any part of it.
+    const solved = new Map();
     for (const part of txt.split('.')) {
-      if (/^p\d+$/.test(part)) { if (!(mem.cases[part] && mem.cases[part].solved)) { mem.cases[part] = { timeline: [], reports: [true], picks: {}, solved: true, solvedOn: 'imported', imported: true, queries: 0 }; n++; } continue; }
-      const x = part.match(/^(\d{4})(\d{2})(\d{2})([01])$/); if (!x) continue;
+      if (/^p[1-9]\d*$/.test(part) && Number(part.slice(1)) <= TAI.PRACTICE_COUNT) {
+        solved.set(part, 'imported'); continue;
+      }
+      const x = part.match(/^(\d{4})(\d{2})(\d{2})([01])$/); if (!x) return -1;
       const d = x[1] + '-' + x[2] + '-' + x[3];
-      const cur = mem.cases[d];
+      if (!validDay(d) || d < TAI.EPOCH) return -1;
+      solved.set(d, x[4] === '1' ? d : 'imported');
+    }
+    let n = 0;
+    for (const [id, solvedOn] of solved) {
+      const cur = store.get(id);
       if (cur && cur.solved) continue;
-      mem.cases[d] = { timeline: [], reports: [true], picks: {}, solved: true, solvedOn: x[4] === '1' ? d : 'imported', imported: true, queries: 0 };
+      store.put(id, { timeline: [], reports: [], picks: {}, ...cur, solved: true, solvedOn, imported: true });
       n++;
     }
-    save(mem); return n;
+    return n;
   };
 
 
@@ -344,10 +391,12 @@
     const cur = run;
     const coverReady = !lastCover || diffDays(today, lastCover) >= 7;
     const recs = Object.keys(cases).filter((k) => /^\d{4}-/.test(k)).map((k) => cases[k]);
-    const prac = Object.keys(cases).filter((k) => /^p\d+$/.test(k) && cases[k].solved).length;
+    const practice = LEVEL_NAMES.flatMap(TAI.levelCases);
+    const prac = practice.filter((n) => cases['p' + n]?.solved).length;
     const solved = recs.filter((r) => r.solved);
-    const avgQ = solved.length ? solved.reduce((a, r) => a + r.timeline.filter((e) => e.t !== 'hint').length, 0) / solved.length : 0;
-    return { covered, coverReady, lastCover, practiceSolved: prac, current: cur, best, played: recs.filter((r) => r.timeline.length || r.reports.length).length, solved: solved.length, avgQueries: avgQ };
+    const local = solved.filter((r) => !r.imported);
+    const avgQ = local.length ? local.reduce((a, r) => a + r.timeline.filter((e) => e.t !== 'hint').length, 0) / local.length : 0;
+    return { covered, coverReady, lastCover, practiceSolved: prac, practiceTotal: practice.length, current: cur, best, played: recs.filter((r) => r.solved || r.timeline.length || r.reports.length).length, solved: solved.length, avgQueries: avgQ };
   }
   TAI.streaks = streaks;
 })();

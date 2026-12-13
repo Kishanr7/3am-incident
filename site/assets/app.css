@@ -51,8 +51,6 @@ button.pill{cursor:pointer;min-height:40px;min-width:40px;justify-content:center
 .steps{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .steps li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 6px;font-size:.8rem;font-weight:700;text-align:center;line-height:1.25}
 .steps li span{display:block;font-size:1.25rem;margin-bottom:2px}
-/* Phones: the three tiles repeat the sentence above them; without them "Start investigating" fits on the first screen */
-@media (max-width:599px){.intro .steps{display:none}.intro{margin-bottom:8px}.intro .how{margin-top:0}.hero .who{margin:6px 0 8px}.hero .lvl{margin-bottom:8px}}
 .crew{margin-top:22px}
 .crew summary{cursor:pointer;font-family:var(--display);font-variation-settings:"SOFT" 100;font-weight:600;font-size:1.1rem;padding:6px 0}
 .crew .cast{margin-top:8px}
@@ -277,6 +275,19 @@ dialog::backdrop{background:rgba(10,18,20,.45)}
 /* ---------- levels, typed numbers, bonus star ---------- */
 .lvl{display:inline-block;margin:0 0 12px;font-size:.8rem;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--surface-2);color:var(--mute)}
 .lvl-easy{color:var(--ok)}.lvl-medium{color:var(--accent)}.lvl-hard{color:var(--bad)}
+/* Keep the action in view as daily titles wrap. Keep the explanation and full title. */
+@media (max-width:599px){
+  .intro .steps{display:none}
+  .intro{margin-bottom:8px}
+  .intro .how{margin-top:0}
+  .hero .who{margin:6px 0 8px}
+  .hero .lvl{margin-bottom:8px}
+}
+@media (max-width:599px) and (max-height:650px){
+  .home .top{padding:8px 0}
+  .intro .lead{display:none}
+  .hero h1{font-size:1.25rem}
+}
 .numin{width:100%;max-width:280px;font:600 16px/1.3 var(--mono);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--code);color:var(--ink);min-height:44px}
 .numin.wrong{border-color:var(--bad)}
 .worked{background:var(--surface-2);border-radius:10px;padding:8px 12px;margin:6px 0 10px;font-size:.88rem}

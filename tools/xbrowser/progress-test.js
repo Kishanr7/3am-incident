@@ -1,0 +1,115 @@
+// Run locally with node progress-test.js http://localhost:8767/site/
+const assert = require('node:assert/strict');
+const { chromium, webkit, devices } = require('playwright');
+const base = process.argv[2] || 'http://localhost:8767/site/';
+const profiles = [
+  ['Windows', chromium, { viewport: { width: 1366, height: 768 } }],
+  ['Mac', webkit, { viewport: { width: 1440, height: 900 } }],
+  ['Android', chromium, devices['Pixel 7']],
+  ['iPhone', webkit, devices['iPhone SE']],
+  ['iPad', webkit, devices['iPad Mini landscape']],
+  ['Small phone', webkit, { ...devices['iPhone SE'], viewport: { width: 320, height: 568 } }],
+];
+
+async function check(browser, options) {
+  const ctx = await browser.newContext({ ...options, timezoneId: 'Asia/Kolkata' });
+  const day = '2026-11-30'; // This long headline used to push Start entirely below a 568 px screen.
+  async function tab() {
+    const p = await ctx.newPage();
+    await p.clock.setFixedTime(new Date(day + 'T06:00:00Z'));
+    await p.goto(base);
+    await p.waitForSelector('#howBtn');
+    return p;
+  }
+  const a = await tab();
+  await a.evaluate(() => document.fonts.ready);
+  const start = await a.locator('.hero .primary').boundingBox();
+  assert.ok(start.y + start.height <= a.viewportSize().height, 'Start below fold');
+  const total = await a.evaluate(() => ['easy', 'medium', 'hard'].flatMap(TAI.levelCases).length);
+  assert.equal(total, 122);
+  assert.match(await a.innerText('#practice + p'), new RegExp('^' + total + ' more cases'));
+
+  // Start with a real legacy save, including a retired practice case.
+  await a.evaluate(() => {
+    const retired = Array.from({ length: TAI.PRACTICE_COUNT }, (_, i) => i + 1).find(n => !TAI.listed(n));
+    const record = { timeline: [], reports: [true], picks: {}, solved: true, solvedAt: 30, queries: 1 };
+    localStorage.setItem('tai.v1', JSON.stringify({ cases: { ['p' + retired]: record, p2: record } }));
+  });
+  await a.reload();
+  await a.click('#statsBtn');
+  assert.match(await a.innerText('dialog'), /Practice cases solved:\s*1\s*\/\s*122/);
+  await a.keyboard.press('Escape');
+  const b = await tab();
+  await b.click('.hero .primary');
+  await b.waitForSelector('#picks');
+  await a.click('.hero .primary');
+  await a.waitForSelector('#send');
+  await a.evaluate(() => {
+    for (const q of window.__tai.state.c.questions) {
+      const answer = q.options.find(o => o.correct);
+      document.querySelector('input[name="' + q.id + '"][value="' + answer.id + '"]').click();
+    }
+    document.getElementById('send').click();
+  });
+  await a.waitForSelector('#copy');
+  assert.match(await a.textContent('#shareText'), /\?vs=\d+\.\d+/);
+  const code = await a.evaluate(() => TAI.store.exportCode());
+  // Even if another tab had the very same case open, it cannot undo a solve.
+  await b.waitForFunction(d => TAI.store.get(d)?.solved, day);
+  await b.click('#picks .qc');
+  await b.waitForSelector('.toast');
+  await b.goto(base + '#/practice/1');
+  await b.click('#picks .qc');
+  await a.reload();
+  await a.waitForSelector('#copy');
+  assert.equal(await a.evaluate(c => TAI.store.importCode(c), code), 0);
+  assert.match(await a.textContent('#shareText'), /\?vs=\d+\.\d+/);
+  assert.deepEqual(await a.evaluate(d => [TAI.store.get(d).solved, TAI.store.get('p1').timeline.length,
+    TAI.store.get('p2').solved, TAI.streaks(d).current], day), [true, 1, true, 1]);
+
+  // A code carries completion only. Keep local evidence, notes and attempts.
+  await b.close();
+  await a.evaluate(d => {
+    TAI.store.reset();
+    TAI.store.put(d, { timeline: [{ t: 'sql', sql: 'SELECT 1' }], reports: [false], picks: { saved: 'x' },
+      notes: { text: 'Keep this', marks: {}, pins: [0] }, solved: false });
+  }, day);
+  await a.goto(base);
+  await a.click('#statsBtn');
+  await a.fill('#imp', code);
+  await a.click('#impBtn');
+  await a.keyboard.press('Escape');
+  await a.goto(base + '#/daily/' + day + '?vs=5.3');
+  await a.waitForSelector('#copy');
+  await a.reload();
+  await a.waitForSelector('#copy');
+  const record = await a.evaluate(d => TAI.store.get(d), day);
+  assert.equal(record.timeline[0].sql, 'SELECT 1');
+  assert.equal(record.notes.text, 'Keep this');
+  assert.deepEqual(record.notes.pins, [0]);
+  assert.deepEqual(record.reports, [false]);
+  assert.equal(record.picks.saved, 'x');
+  assert.equal(await a.evaluate(c => TAI.store.importCode(c), code), 0);
+  assert.match(await a.innerText('.win'), /Imported from a streak code/);
+  assert.doesNotMatch(await a.textContent('.win'), /NaN|undefined|\?vs=|before 9:00|beat your time/i);
+  assert.equal(await a.locator('.vsres').count(), 0);
+
+  await a.goto(base + '#/daily/2026-11-31');
+  await a.waitForSelector('#howBtn');
+  assert.equal(new URL(a.url()).hash, '');
+  assert.deepEqual(await a.evaluate(() => {
+    TAI.store.reset();
+    return [TAI.util.validDay('2028-02-29'), TAI.util.validDay('2027-02-29'),
+      TAI.store.importCode('TAI1-' + btoa('p1.202611311').replace(/=+$/, '')),
+      TAI.store.get('p1'), TAI.store.importCode(TAI.store.exportCode())];
+  }), [true, false, -1, null, 0]);
+}
+
+(async () => {
+  for (const [label, engine, options] of profiles) {
+    const browser = await engine.launch();
+    try { await check(browser, options); console.log('PASS', label); }
+    catch (err) { process.exitCode = 1; console.error('FAIL', label, err); }
+    finally { await browser.close(); }
+  }
+})();
