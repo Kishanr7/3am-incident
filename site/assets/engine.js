@@ -297,15 +297,27 @@
   // when two tabs are working on different cases at the same time.
   const KEY = 'tai.v1', PREFIX = KEY + '.case.';
   const cases = Object.create(null);
+  // A carry link can supply arbitrary strings. Only use recognizable records in the UI.
+  function readCase(id, rec) {
+    if (!validDay(id) && !(/^p[1-9]\d*$/.test(id) && Number(id.slice(1)) <= TAI.PRACTICE_COUNT)) return;
+    if (!rec || !Array.isArray(rec.timeline) || !Array.isArray(rec.reports) ||
+        !rec.picks || typeof rec.picks !== 'object') return;
+    if (rec.timeline.some(e => !e || (e.t === 'sql' && typeof e.sql !== 'string'))) return;
+    if (rec.queries != null && !Number.isSafeInteger(rec.queries)) return;
+    const n = rec.notes;
+    if (n && (typeof n.text !== 'string' || !Array.isArray(n.pins) || !n.pins.every(Number.isSafeInteger) ||
+        !n.marks || !Object.values(n.marks).every(mark => ['', 'yes', 'no'].includes(mark)))) return;
+    cases[id] = rec;
+  }
   function load() {
     try {
       const old = JSON.parse(localStorage.getItem(KEY));
-      if (old && old.cases) Object.assign(cases, old.cases);
+      if (old && old.cases) for (const [id, rec] of Object.entries(old.cases)) readCase(id, rec);
     } catch (e) { /* No readable legacy save. */ }
     try {
       for (const key of Object.keys(localStorage)) {
         if (!key.startsWith(PREFIX)) continue;
-        try { cases[key.slice(PREFIX.length)] = JSON.parse(localStorage.getItem(key)); }
+        try { readCase(key.slice(PREFIX.length), JSON.parse(localStorage.getItem(key))); }
         catch (e) { /* One bad record should not hide the others. */ }
       }
     } catch (e) { /* Storage disabled. */ }
@@ -320,7 +332,7 @@
       try {
         const value = localStorage.getItem(e.key);
         if (value === null) delete cases[id];
-        else cases[id] = JSON.parse(value);
+        else readCase(id, JSON.parse(value));
       } catch (err) { /* Keep the last readable record. */ }
     }
   });

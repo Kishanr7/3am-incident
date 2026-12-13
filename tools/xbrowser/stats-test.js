@@ -1,7 +1,6 @@
 // Visit counts, privacy and security headers (v1.7.0), on 8 setups.
 //   node stats-test.js                      local: serves site/ as if it were the live host, with the headers from site/_headers
-//   node -r ./no-netlify-toolbar.js stats-test.js https://deploy-preview-N--3am-incident-kish.netlify.app/
-//   node stats-test.js https://3am-incident-kish.netlify.app/
+//   node stats-test.js https://3am.kishanr7.com/
 // GoatCounter's script is always replaced by a stub, so tests never add to the real numbers. The stub sends each
 // count with fetch(), so the Content-Security-Policy's connect-src is exercised too.
 // Checks: one count per screen with the right path (home, daily, practice, case file #1, privacy), events (solved,
@@ -10,7 +9,7 @@
 const { chromium, webkit, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
-const LIVE = 'https://3am-incident-kish.netlify.app/';
+const LIVE = 'https://3am.kishanr7.com/';
 const arg = process.argv[2];
 const BASE = arg ? arg.replace(/\/?$/, '/') : LIVE;
 const LOCAL = !arg;
@@ -67,7 +66,7 @@ function serveLocal(route) {
       await ctx.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); try { localStorage.setItem('tai.toured', '1'); } catch (e) { /* */ } });
       if (extraInit) await ctx.addInitScript(extraInit);
       const p = await ctx.newPage();
-      p.on('console', (m) => { if (m.type() === 'error' && !/favicon|netlify|Failed to load resource.*404/i.test(m.text())) errors.push(m.text().slice(0, 160)); });
+      p.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource.*404/i.test(m.text())) errors.push(m.text().slice(0, 160)); });
       p.on('pageerror', (e) => errors.push('pageerror ' + e.message.slice(0, 160)));
       const csp = async () => { const v = await p.evaluate(() => window.__csp || []).catch(() => []); for (const x of v) bugs.push('CSP violation on ' + p.url() + ': ' + x); };
       return { ctx, p, hits, errors, csp };
@@ -78,6 +77,7 @@ function serveLocal(route) {
       // Home
       const resp = await p.goto(BASE); await p.waitForSelector('#statsBtn', { timeout: 20000 }); await settle(); await csp();
       const h = resp.headers();
+      if (!/^max-age=31536000(?:;|$)/.test(h['strict-transport-security'] || '')) bugs.push('missing one-year HSTS on home');
       if (!/script-src[^;]*gc\.zgo\.at/.test(h['content-security-policy'] || '')) bugs.push('no CSP header allowing gc.zgo.at on home');
       // How it works (opens the tour), then close it
       await p.click('#howBtn'); await p.waitForSelector('dialog.tour[open]', { timeout: 5000 }).catch(() => bugs.push('How it works did not open'));
@@ -148,13 +148,13 @@ function serveLocal(route) {
     const ok = fs.existsSync(f); return { status: () => (ok ? 200 : 404), text: async () => (ok ? fs.readFileSync(f, 'utf8') : '') };
   };
   for (const [u, test] of [
-    ['robots.txt', (t) => /Sitemap: https:\/\/3am-incident-kish\.netlify\.app\/sitemap\.xml/.test(t)],
-    ['sitemap.xml', (t) => (t.match(/<lastmod>/g) || []).length === 2 && t.includes('/privacy/') && !t.includes('/case-1/')],
+    ['robots.txt', (t) => t.includes('Sitemap: ' + LIVE + 'sitemap.xml')],
+    ['sitemap.xml', (t) => (t.match(/<lastmod>/g) || []).length === 2 && t.includes('<loc>' + LIVE + '</loc>') && t.includes('<loc>' + LIVE + 'privacy/</loc>') && !t.includes('/case-1/')],
     ['favicon.ico', () => true], ['favicon.svg', () => true], ['og.png', () => true], ['manifest.webmanifest', (t) => JSON.parse(t).icons.length >= 3],
   ]) { const r = await get(BASE + u); if (r.status() !== 200 || !test(await r.text())) seo.push(u + ' missing or wrong (' + r.status() + ')'); }
   for (const u of ['', 'case-1/', 'privacy/']) {
     const t = await (await get(BASE + u)).text();
-    if (!/<link rel="canonical" href="https:\/\/3am-incident-kish\.netlify\.app\//.test(t)) seo.push(u + ': no canonical');
+    if (!t.includes('<link rel="canonical" href="' + LIVE + u + '"')) seo.push(u + ': wrong canonical');
     if (!/<meta name="description" content="[^"]{50,}/.test(t)) seo.push(u + ': no description');
     const ld = t.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
     if (u !== 'privacy/') { try { JSON.parse(ld[1]); } catch (e) { seo.push(u + ': JSON-LD missing or invalid'); } }

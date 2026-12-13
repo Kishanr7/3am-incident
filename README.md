@@ -1,12 +1,12 @@
 # 3 a.m. Incident
 
-[![Play](https://img.shields.io/badge/play-3am--incident--kish.netlify.app-2f6f6a)](https://3am-incident-kish.netlify.app) [![Release](https://img.shields.io/github/v/release/Kishanr7/3am-incident)](https://github.com/Kishanr7/3am-incident/releases) [![MIT licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+[![Play](https://img.shields.io/badge/play-3am.kishanr7.com-2f6f6a)](https://3am.kishanr7.com) [![Release](https://img.shields.io/github/v/release/Kishanr7/3am-incident)](https://github.com/Kishanr7/3am-incident/releases) [![MIT licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-[![A case in the game: the alert, the CFO asking why the cloud bill was 4.1 times normal, and the checks you can run](site/og.png)](https://3am-incident-kish.netlify.app)
+[![A case in the game: the alert, the CFO asking why the cloud bill was 4.1 times normal, and the checks you can run](site/og.png)](https://3am.kishanr7.com)
 
 **A daily data mystery.** The dashboard says something terrible happened overnight. Every job says SUCCESS. Find out what really happened before the 9:00 meeting.
 
-**Play it:** https://3am-incident-kish.netlify.app (free, no sign-up, works offline once loaded; install it on your phone from the browser menu).
+**Play it:** https://3am.kishanr7.com (free, no sign-up, works offline once loaded; install it on your phone from the browser menu).
 
 Run a check and its result appears in the case; answer in the report to Maya:
 
@@ -99,7 +99,7 @@ The palette was chosen for calm, not drama. Research on colour and emotion finds
 | `site/index.html`, `site/assets/*` | Home, daily player, practice library, engine, templates, cast |
 | `site/case-1/` | Case file #1 (full SQL console; hidden, not linked) |
 | `site/manifest.webmanifest`, `site/sw.js`, `site/icons/` | Install-as-app and offline support |
-| `site/_headers`, `netlify.toml` | Security headers (Content-Security-Policy lists every outside host); Netlify publishes `site/` only |
+| `site/_headers` | Cloudflare Pages serves the files in `site/` with these security headers |
 | `site/assets/stats.js`, `site/privacy/` | Cookie-free visit counts and the privacy note |
 | `site/404.html`, `site/robots.txt`, `site/sitemap.xml`, `site/favicon.*` | Not-found page, crawler files, favicons |
 | `site/og.png`, `docs/investigating.png` | Real screenshots: the link preview (also at the top of this page) and a check's result |

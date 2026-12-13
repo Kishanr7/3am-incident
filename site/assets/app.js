@@ -1053,15 +1053,6 @@
   });
   route();
   window.__tai = { get state() { return S; } };
-  // Netlify's free plan can add a fixed "Powered by Netlify" badge (#nl-badge-frame) at the bottom right.
-  // If it's there, lift the bottom bar above it so it never covers Byte or Report.
-  function clearBadge() {
-    const f = document.getElementById('nl-badge-frame');
-    const h = f && f.getBoundingClientRect().height ? Math.ceil(f.getBoundingClientRect().height) + 6 : 0;
-    document.documentElement.style.setProperty('--badge', h + 'px');
-  }
-  new MutationObserver(clearBadge).observe(document.body, { childList: true });
-  window.addEventListener('resize', clearBadge); setTimeout(clearBadge, 1500); clearBadge();
   // Installable app + offline play (iPhone: Share > Add to Home Screen; Android: Install app).
   if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* still playable online */ }); });

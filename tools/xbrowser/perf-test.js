@@ -1,9 +1,9 @@
 // Rough page-speed check, like Lighthouse's mobile run: Pixel 7 size, 4x slower CPU, slow 4G (1.6 Mbps, 150 ms).
-//   node perf-test.js https://3am-incident-kish.netlify.app/
+//   node perf-test.js https://3am.kishanr7.com/
 // Prints First Contentful Paint, Largest Contentful Paint, layout shift, time until the home page is usable, and
 // bytes per host, for a first visit (empty cache) and a repeat visit. Chromium only (needs the DevTools protocol).
 const { chromium, devices } = require('playwright');
-const BASE = (process.argv[2] || 'https://3am-incident-kish.netlify.app/').replace(/\/?$/, '/');
+const BASE = (process.argv[2] || 'https://3am.kishanr7.com/').replace(/\/?$/, '/');
 (async () => {
   const b = await chromium.launch();
   const d = { ...devices['Pixel 7'] }; delete d.defaultBrowserType;

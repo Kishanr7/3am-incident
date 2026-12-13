@@ -156,9 +156,8 @@ table.res .null{color:var(--mute);font-style:italic}
 .schema b{color:var(--ink)}
 
 .bar{position:sticky;bottom:0;z-index:5;background:var(--bg);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-top:1px solid var(--line);margin-top:20px}
-.bar{bottom:var(--badge,0px)}
 .bar .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:9px;padding-bottom:calc(9px + env(safe-area-inset-bottom))}
-footer{padding-bottom:calc(40px + var(--badge,0px))}
+footer{padding-bottom:40px}
 .bar .clock{font-variant-numeric:tabular-nums}
 .bar .clock.late{color:var(--bad);border-color:var(--bad)}
 .bar .sp{margin-left:auto}

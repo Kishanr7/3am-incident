@@ -11,6 +11,38 @@ const profiles = [
   ['Small phone', webkit, { ...devices['iPhone SE'], viewport: { width: 320, height: 568 } }],
 ];
 
+async function checkCarry(browser, options) {
+  const p = await browser.newPage({ ...options, serviceWorkers: 'block' });
+  const encode = data => Buffer.from(JSON.stringify(data)).toString('base64url');
+  const record = { timeline: [], reports: [true], picks: {}, solved: true, imported: true };
+  const notes = { marks: {}, pins: [], text: '₹45 · café 🐾' };
+  const data = {
+    'tai.v1': JSON.stringify({ cases: { p1: record } }),
+    'tai.v1.case.p2': JSON.stringify({ ...record, notes }),
+    'tai.theme': 'dark', 'tai.toured': '1', 'tai.notesPos': '{"x":42}', 'tai.noInstall': '1',
+  };
+  let n = 0;
+  async function visit(payload) {
+    const url = base + '?visit=' + (++n); // force a document load, not just a hash change
+    await p.goto(url + '#carry=' + payload);
+    await p.waitForSelector('#howBtn');
+    assert.equal(p.url(), url);
+    return p.evaluate(() => ({ ...localStorage }));
+  }
+  assert.deepEqual(await visit(encode({ ...data, other: 'ignored', 'tai.bad': 1, 'tai.obj': {} })), data);
+  assert.deepEqual(await p.evaluate(() => [document.documentElement.dataset.theme,
+    TAI.store.get('p1').solved, TAI.store.get('p2').notes]), ['dark', true, notes]);
+  for (const key of ['tai.v1', 'tai.v1.case.p2']) {
+    await p.evaluate(k => { localStorage.clear(); localStorage.setItem(k, '{}'); }, key);
+    assert.deepEqual(await visit(encode(data)), { [key]: '{}' });
+  }
+  await p.evaluate(() => localStorage.clear());
+  for (const bad of ['!', 'ew', encode([]), encode({ 'tai.a': 'a'.repeat(102400), 'tai.b': 'b'.repeat(102400) })]) {
+    assert.deepEqual(await visit(bad), {});
+  }
+  await p.close();
+}
+
 async function check(browser, options) {
   const ctx = await browser.newContext({ ...options, timezoneId: 'Asia/Kolkata' });
   const day = '2026-11-30'; // This long headline used to push Start entirely below a 568 px screen.
@@ -108,7 +140,7 @@ async function check(browser, options) {
 (async () => {
   for (const [label, engine, options] of profiles) {
     const browser = await engine.launch();
-    try { await check(browser, options); console.log('PASS', label); }
+    try { await checkCarry(browser, options); await check(browser, options); console.log('PASS', label); }
     catch (err) { process.exitCode = 1; console.error('FAIL', label, err); }
     finally { await browser.close(); }
   }
