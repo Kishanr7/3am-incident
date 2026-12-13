@@ -7,6 +7,16 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.15.2] - 2026-12-13: Save progress across tabs and preserve streak history
+
+### Fixed
+- Each case now saves separately, so playing in another tab can’t erase a different case. Existing saves still load.
+- Streak imports keep local checks, queries, notes and attempts. Imported results omit times, scores and challenge links that the code doesn’t carry.
+- Start investigating stays on the first screen on short phones, including days with long headlines.
+- Home and Stats count the 122 listed practice cases. Previously published links to retired cases still work.
+- The first hint and the first check or SQL query are counted separately.
+- Daily links and streak imports reject impossible calendar dates.
+
 ## [1.15.1] - 2026-12-04: Docs match the game again
 
 ### Fixed
@@ -448,7 +458,8 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 - Daily cases from seven generated case types, a practice library of 100 cases, streaks, the cast, and an installable
   app that works offline.
 
-[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.15.1...HEAD
+[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.15.2...HEAD
+[1.15.2]: https://github.com/Kishanr7/3am-incident/compare/v1.15.1...v1.15.2
 [1.15.1]: https://github.com/Kishanr7/3am-incident/compare/v1.15.0...v1.15.1
 [1.15.0]: https://github.com/Kishanr7/3am-incident/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/Kishanr7/3am-incident/compare/v1.13.1...v1.14.0

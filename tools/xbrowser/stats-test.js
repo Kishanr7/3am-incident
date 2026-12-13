@@ -82,10 +82,14 @@ function serveLocal(route) {
       // How it works (opens the tour), then close it
       await p.click('#howBtn'); await p.waitForSelector('dialog.tour[open]', { timeout: 5000 }).catch(() => bugs.push('How it works did not open'));
       await p.keyboard.press('Escape'); await settle();
-      // Practice case: open, one check (first step), solve, copy result
+      // A hint is not an investigation. Count the first of each only once.
       await p.evaluate(() => { location.hash = '#/practice/7'; });
       await p.waitForSelector('#send', { timeout: 20000 }); await settle();
-      await p.evaluate(() => document.querySelector('#picks .qc').click()); await settle();
+      await p.evaluate(() => { document.getElementById('hintBtn').click(); document.getElementById('hintBtn').click(); });
+      await settle();
+      if (COUNTS && hits.includes('first-step-practice (event)')) bugs.push('hint counted as a check');
+      await p.evaluate(() => { document.querySelector('#picks .qc').click(); document.querySelectorAll('#picks .qc')[1].click(); });
+      await settle();
       await p.evaluate(() => { const c = window.__tai.state.c; for (const q of c.questions) { const ty = document.getElementById('ans_' + q.id); if (ty) { ty.value = String(c.answerQ.value); ty.dispatchEvent(new Event('input')); continue; } const o = q.options.find((x) => x.correct); document.querySelector(`input[name="${q.id}"][value="${o.id}"]`).click(); } document.getElementById('send').click(); });
       await p.waitForSelector('#copy', { timeout: 10000 }); await p.click('#copy').catch(() => {}); await settle();
       const level = await p.evaluate(() => window.__tai.state.c.level);
@@ -93,6 +97,12 @@ function serveLocal(route) {
       // Today's daily from a "beat my time" link
       await p.evaluate((d) => { location.hash = '#/daily/' + d + '?vs=5.3'; }, todayIso);
       await p.waitForSelector('#send', { timeout: 20000 }).catch(() => notes.push('daily ' + todayIso + ' did not open (date edge)'));
+      await p.evaluate(() => {
+        document.getElementById('ownSql').value = 'SELECT 1';
+        document.getElementById('runOwn').click();
+        document.getElementById('hintBtn').click();
+        document.querySelector('#picks .qc').click();
+      });
       await settle(); await csp();
       // Case file #1: the SQL engine must start under the CSP
       await p.goto(BASE + 'case-1/'); await p.waitForFunction(() => document.getElementById('boot') && document.getElementById('boot').hidden, null, { timeout: 25000 }).catch(() => bugs.push('case-1: SQL engine did not start'));
@@ -109,6 +119,9 @@ function serveLocal(route) {
       else for (const w of want) if (!hits.includes(w)) bugs.push('not counted: ' + w);
       if (hits.includes('AUTO-ONLOAD')) bugs.push('GoatCounter counted on load by itself (double count)');
       if (COUNTS && hits.filter((x) => x === '/practice/7').length !== 1) bugs.push('practice view counted ' + hits.filter((x) => x === '/practice/7').length + ' times');
+      if (COUNTS) for (const name of ['first-hint-practice', 'first-step-practice', 'first-hint-daily', 'first-step-daily']) {
+        if (hits.filter((x) => x === name + ' (event)').length !== 1) bugs.push(name + ' should fire once');
+      }
       if (hits.some((x) => /no-such-page/.test(x))) bugs.push('404 page was counted');
       for (const e of errors) bugs.push('console: ' + e);
       notes.push(hits.length + ' counts');

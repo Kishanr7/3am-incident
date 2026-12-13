@@ -579,7 +579,12 @@
     if (S.rec.solved) e.after = true;
     S.rec.timeline.push(e); save();
     const i = S.rec.timeline.length - 1;
-    if (i === 0 && !S.rec.solved && window.taiCount) taiCount('first-step-' + (S.daily ? 'daily' : 'practice')); // opened a case and did something
+    if (!S.rec.solved && window.taiCount) {
+      const isHint = e.t === 'hint';
+      if (S.rec.timeline.findIndex((step) => (step.t === 'hint') === isHint) === i) {
+        taiCount((isHint ? 'first-hint-' : 'first-step-') + (S.daily ? 'daily' : 'practice'));
+      }
+    }
     const y0 = stay && stay.getBoundingClientRect().top;
     // Phones: the check you tapped stays under your thumb while the job box folds; its result opens right below it.
     const tapped = !stay && e.t === 'card' && phone() && document.querySelector(`#picks .qc[data-id="${e.id}"]`);
