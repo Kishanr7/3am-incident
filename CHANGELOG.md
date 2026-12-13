@@ -7,9 +7,13 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-13: Move to Cloudflare Pages and preserve player progress
+
 ### Changed
-- The game moves to https://3am.kishanr7.com on Cloudflare Pages. Opening the old address transfers progress
-  and preferences in the same browser when the new site has no saved cases. Offline cache version is now `tai-v49`.
+- The game, shared links, search metadata and visit counter now use https://3am.kishanr7.com.
+- The new site imports progress and preferences from the old address in the same browser. Existing progress
+  takes priority. Transfers must be under 200 KB, and the browser removes the transfer link fragment on arrival.
+- Cloudflare Pages serves a one-year HSTS header. The offline cache is now `tai-v49`.
 
 ## [1.15.2] - 2026-12-13: Save progress across tabs and preserve streak history
 
@@ -462,7 +466,8 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 - Daily cases from seven generated case types, a practice library of 100 cases, streaks, the cast, and an installable
   app that works offline.
 
-[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.15.2...HEAD
+[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.16.0...HEAD
+[1.16.0]: https://github.com/Kishanr7/3am-incident/compare/v1.15.2...v1.16.0
 [1.15.2]: https://github.com/Kishanr7/3am-incident/compare/v1.15.1...v1.15.2
 [1.15.1]: https://github.com/Kishanr7/3am-incident/compare/v1.15.0...v1.15.1
 [1.15.0]: https://github.com/Kishanr7/3am-incident/compare/v1.14.0...v1.15.0
