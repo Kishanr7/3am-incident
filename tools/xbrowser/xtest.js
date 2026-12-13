@@ -97,7 +97,7 @@ async function runProfile([platform, label, engine, ctxOpts, launchOpts]) {
     { const sb = await page.locator('.hero a.btn.primary').boundingBox().catch(() => null); const v0 = page.viewportSize();
       if (!sb || sb.y + sb.height > v0.height) res.bugs.push('Start button not on the first screen: ' + JSON.stringify(sb) + ' vs ' + v0.height); }
     { const lv = await page.evaluate(() => { const l = document.querySelector('.hero .lvl'); return l ? l.className.replace(/.*lvl-/, '') : ''; });
-      const w = await page.locator('.hero .warm a').getAttribute('href').catch(() => null);
+      const w = await page.evaluate(() => document.querySelector('.hero .warm a')?.getAttribute('href'));
       if (lv && lv !== 'easy' && !/^#\/practice\/\d+$/.test(w || '')) res.bugs.push('no easy warm-up link for a new player on a ' + lv + ' day');
       if ((!lv || lv === 'easy') && w) res.bugs.push('warm-up link shown on an easy day'); }
     await shot('0-first-visit');
