@@ -1,6 +1,6 @@
 // Test runs must never add to the real visit counts. On the live site (the only host where site/assets/stats.js
 // counts), preload this to replace GoatCounter's script with an empty one in every browser context:
-//   node -r ./no-goatcounter.js xtest.js https://3am-incident-kish.netlify.app/
+//   node -r ./no-goatcounter.js xtest.js https://3am.kishanr7.com/
 // Two layers: a route that swaps in an empty script, and GoatCounter's own opt-out (localStorage skipgc = 't'), because
 // in WebKit a service-worker-controlled page fetches past Playwright's routes. stats-test.js doesn't need this: it
 // installs its own stub (registered later, so it wins) and blocks the service worker.

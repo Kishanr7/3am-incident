@@ -7,6 +7,10 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+### Changed
+- The game moves to https://3am.kishanr7.com on Cloudflare Pages. Opening the old address transfers progress
+  and preferences in the same browser when the new site has no saved cases. Offline cache version is now `tai-v49`.
+
 ## [1.15.2] - 2026-12-13: Save progress across tabs and preserve streak history
 
 ### Fixed

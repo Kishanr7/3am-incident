@@ -30,7 +30,7 @@ Run before every pull request, on all platforms (see [tools/xbrowser/README.md](
   integrity, no leaked answer on medium, hard and easy.
 - `node xtest.js` (Windows, Mac, Android, iPhone and iPad play-through) and the feature tests in `tools/xbrowser/`,
   including `responsive-test.js` (every screen at 26 sizes).
-- After merging, run them again against https://3am-incident-kish.netlify.app.
+- After merging, run them again against https://3am.kishanr7.com.
 
 ## Changes
 
@@ -45,7 +45,7 @@ Run before every pull request, on all platforms (see [tools/xbrowser/README.md](
   under `site/` change.
 - **Open a pull request against `main`**, titled `vX.Y.Z: what changed`. The body says what changed and why, then the
   test results.
-- **Merge with a merge commit** (`Merge vX.Y.Z: what changed (#N)`), not squash. Netlify deploys `main`, so merging
+- **Merge with a merge commit** (`Merge vX.Y.Z: what changed (#N)`), not squash. Cloudflare Pages deploys `main`, so merging
   publishes the site.
 - **Tag and release:** tag `vX.Y.Z` on the merge commit and publish a GitHub release whose notes are that version's
   changelog section.

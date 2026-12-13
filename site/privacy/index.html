@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="../assets/carry.js"></script>
 <script>try{var t=localStorage.getItem("tai.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -12,7 +13,7 @@
 <title>Privacy · 3 a.m. Incident</title>
 <meta name="description" content="What 3 a.m. Incident counts (page views, no cookies, no personal data) and what stays on your device.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-<link rel="canonical" href="https://3am-incident-kish.netlify.app/privacy/">
+<link rel="canonical" href="https://3am.kishanr7.com/privacy/">
 </head>
 <body>
 <main class="wrap page">
@@ -33,10 +34,11 @@
 <p>Nothing is counted if your browser sends Do Not Track or Global Privacy Control, if an ad blocker blocks the counter, or while you play offline.</p>
 
 <h2>What stays on your device</h2>
-<p>Everything you type: your SQL, your answers, your notes. Your progress and streak are kept in your browser's local storage and are never sent anywhere. Clearing the site's data in your browser deletes them.</p>
+<p>Your SQL, answers, notes, progress and streak stay in your browser's local storage. Clearing the site's data deletes them.</p>
+<p>When you visit the old address, your browser passes your save to this site in a temporary URL fragment. The fragment stays out of server requests and is removed on arrival. Existing progress here takes priority.</p>
 
 <h2>Other services the page loads</h2>
-<p>The SQL engine (<a href="https://sql.js.org" rel="noopener">sql.js</a>) comes from cdnjs and the fonts from jsDelivr. Like any website, those servers see a normal request from your browser when they're downloaded. The site is hosted on Netlify, whose servers keep standard access logs.</p>
+<p>The SQL engine (<a href="https://sql.js.org" rel="noopener">sql.js</a>) comes from cdnjs and the fonts from jsDelivr. Like any website, those servers see a normal request from your browser when they're downloaded. Cloudflare Pages hosts the game.</p>
 
 <h2>Questions</h2>
 <p>Open an issue on <a href="https://github.com/Kishanr7/3am-incident/issues" rel="noopener">GitHub</a>. The code, this counter included, is public.</p>

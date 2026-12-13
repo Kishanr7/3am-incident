@@ -7,7 +7,7 @@
    Exposes taiCount(name) for events (case solved, first step in a case, share). */
 (function () {
   'use strict';
-  var HOST = '3am-incident-kish.netlify.app';
+  var HOST = '3am.kishanr7.com';
   var ENDPOINT = 'https://3am-incident.goatcounter.com/count';
   var queue = [];
   var ready = false;
