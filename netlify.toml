@@ -1,4 +1,4 @@
-# Netlify: publish only the playable site, never the planning docs at the repo root.
+# Only the old origin should serve this handover.
 [build]
-  publish = "site"
+  publish = "netlify-handover"
   command = ""
