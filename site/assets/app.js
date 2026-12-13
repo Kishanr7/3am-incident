@@ -246,7 +246,14 @@
   // ---------------- case ----------------
   let S = null; // { c, db, rec, iso }
 
-  function save() { TAI.store.put(S.key, S.rec); }
+  function save() {
+    const current = TAI.store.get(S.key);
+    if (current && current !== S.rec) {
+      toast('This case changed in another tab. Reopen it to continue from the saved result.');
+      return;
+    }
+    TAI.store.put(S.key, S.rec);
+  }
   const actions = () => S.rec.timeline.length;
   function clockMin() { return START_MIN + STEP_MIN * actions(); }
   function clockText(m) { const h = 8 + Math.floor(m / 60), mm = m % 60; return U.pad(h) + ':' + U.pad(mm); }

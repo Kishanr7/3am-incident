@@ -39,6 +39,34 @@ async function check(browser, options) {
   await a.click('#statsBtn');
   assert.match(await a.innerText('dialog'), /Practice cases solved:\s*1\s*\/\s*122/);
   await a.keyboard.press('Escape');
+  const b = await tab();
+  await b.click('.hero .primary');
+  await b.waitForSelector('#picks');
+  await a.click('.hero .primary');
+  await a.waitForSelector('#send');
+  await a.evaluate(() => {
+    for (const q of window.__tai.state.c.questions) {
+      const answer = q.options.find(o => o.correct);
+      document.querySelector('input[name="' + q.id + '"][value="' + answer.id + '"]').click();
+    }
+    document.getElementById('send').click();
+  });
+  await a.waitForSelector('#copy');
+  assert.match(await a.textContent('#shareText'), /\?vs=\d+\.\d+/);
+  const code = await a.evaluate(() => TAI.store.exportCode());
+  // Even if another tab had the very same case open, it cannot undo a solve.
+  await b.waitForFunction(d => TAI.store.get(d)?.solved, day);
+  await b.click('#picks .qc');
+  await b.waitForSelector('.toast');
+  await b.goto(base + '#/practice/1');
+  await b.click('#picks .qc');
+  await a.reload();
+  await a.waitForSelector('#copy');
+  assert.equal(await a.evaluate(c => TAI.store.importCode(c), code), 0);
+  assert.match(await a.textContent('#shareText'), /\?vs=\d+\.\d+/);
+  assert.deepEqual(await a.evaluate(d => [TAI.store.get(d).solved, TAI.store.get('p1').timeline.length,
+    TAI.store.get('p2').solved, TAI.streaks(d).current], day), [true, 1, true, 1]);
+
   await a.goto(base + '#/daily/2026-11-31');
   await a.waitForSelector('#howBtn');
   assert.equal(new URL(a.url()).hash, '');
