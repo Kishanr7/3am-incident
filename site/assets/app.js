@@ -239,7 +239,7 @@
     };
     dlg.querySelector('#impBtn').onclick = () => {
       const n = TAI.store.importCode(dlg.querySelector('#imp').value);
-      dlg.querySelector('#impNote').textContent = n < 0 ? 'That doesn’t look like a streak code.' : n === 0 ? 'Nothing new in that code.' : 'Added ' + n + (n === 1 ? ' solved day.' : ' solved days.');
+      dlg.querySelector('#impNote').textContent = n < 0 ? 'That doesn’t look like a streak code.' : n === 0 ? 'Nothing new in that code.' : 'Added ' + n + (n === 1 ? ' solved case.' : ' solved cases.');
     };
   }
 
@@ -846,8 +846,10 @@
     if (!ok) toast('Maya: “That doesn’t add up. Try again.”');
   }
 
+  const hasTime = (rec) => !rec.imported && Number.isFinite(rec.solvedAt);
   function shareText() {
     const { c, rec } = S;
+    if (!hasTime(rec)) return `🕒 3 a.m. Incident · ${S.label}\nCase closed ✓`;
     const grid = rec.timeline.filter((e) => !e.after).map((e) => {
       if (e.t === 'hint') return '🐾';
       if (e.t === 'sql') return '🟪';
@@ -865,6 +867,7 @@
 
   function renderSolved(box) {
     const { c, rec } = S;
+    const timed = hasTime(rec);
     const L = c.lesson; const late = rec.solvedAt > MEETING_MIN;
     const daily = S.daily && rec.solvedOn === S.iso;
     const st = TAI.streaks(today());
@@ -872,20 +875,20 @@
     const next = nx && nx <= TAI.PRACTICE_COUNT ? `<a class="btn" href="#/practice/${nx}">Next case →</a>` : '';
     box.innerHTML = `<h2 id="reportTitle" class="sr">Case closed</h2>
       <div class="card win">
-        <div class="msg">${av(c.closing.who)}<div class="bubble"><span class="name">${CAST[c.closing.who].name} · ${clockText(rec.solvedAt)}</span>${esc(c.closing.text)}</div></div>
-        <h2 class="closed">${late ? '✓ Case closed, a little late' : '✓ Case closed before 9:00'}</h2>
-        <div class="stats">
+        <div class="msg">${av(c.closing.who)}<div class="bubble"><span class="name">${CAST[c.closing.who].name}${timed ? ' · ' + clockText(rec.solvedAt) : ''}</span>${esc(c.closing.text)}</div></div>
+        <h2 class="closed">${!timed ? '✓ Case closed' : late ? '✓ Case closed, a little late' : '✓ Case closed before 9:00'}</h2>
+        ${timed ? `<div class="stats">
           <div><b>${clockText(rec.solvedAt)}</b><span>closed at</span></div>
           <div><b>${rec.queries}</b><span>${rec.queries === 1 ? 'query' : 'queries'}</span></div>
           <div><b>${rec.reports.length}</b><span>${rec.reports.length === 1 ? 'report' : 'reports'}</span></div>
           ${daily ? `<div><b>🔥 ${st.current}</b><span>day streak${st.covered.length ? ' · 🐾 ' + st.covered.length + ' covered' : ''}</span></div>` : ''}
-        </div>
+        </div>` : '<p class="small muted">Imported from a streak code. Finish time and query counts aren’t included.</p>'}
         <p class="small muted" style="margin:0">${daily ? '' : S.practice ? 'Practice case: it doesn’t count towards your streak.' : 'Archive case: streaks only count on the day.'}</p>
-        ${vsResult()}
+        ${timed ? vsResult() : ''}
         <div class="row">${canShare() ? '<button class="btn primary" id="shareBtn" type="button">Share</button><button class="btn" id="copy" type="button">Copy</button>' : '<button class="btn primary" id="copy" type="button">Copy result</button>'}${next}<a class="btn" href="./" data-home>Home</a></div>
         <details class="sharebox"><summary>What you’ll share</summary>
           <div class="share" id="shareText">${esc(shareText())}</div>
-          <p class="small muted" style="margin:6px 0 0">Each square is one step: 🟦 a key check · ⬜ another check · 🟪 your own SQL · 🐾 a hint from Byte${rec.star ? ' · ⭐ proved with SQL' : ''}. Your friend gets a link to beat your time.</p>
+          ${timed ? `<p class="small muted" style="margin:6px 0 0">Each square is one step: 🟦 a key check · ⬜ another check · 🟪 your own SQL · 🐾 a hint from Byte${rec.star ? ' · ⭐ proved with SQL' : ''}. Your friend gets a link to beat your time.</p>` : ''}
         </details>
         ${nextDailyHtml()}
         ${solvedCount() <= 2 ? installCard('solved') : ''}

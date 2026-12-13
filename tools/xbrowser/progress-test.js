@@ -67,9 +67,42 @@ async function check(browser, options) {
   assert.deepEqual(await a.evaluate(d => [TAI.store.get(d).solved, TAI.store.get('p1').timeline.length,
     TAI.store.get('p2').solved, TAI.streaks(d).current], day), [true, 1, true, 1]);
 
+  // A code carries completion only. Keep local evidence, notes and attempts.
+  await b.close();
+  await a.evaluate(d => {
+    TAI.store.reset();
+    TAI.store.put(d, { timeline: [{ t: 'sql', sql: 'SELECT 1' }], reports: [false], picks: { saved: 'x' },
+      notes: { text: 'Keep this', marks: {}, pins: [0] }, solved: false });
+  }, day);
+  await a.goto(base);
+  await a.click('#statsBtn');
+  await a.fill('#imp', code);
+  await a.click('#impBtn');
+  await a.keyboard.press('Escape');
+  await a.goto(base + '#/daily/' + day + '?vs=5.3');
+  await a.waitForSelector('#copy');
+  await a.reload();
+  await a.waitForSelector('#copy');
+  const record = await a.evaluate(d => TAI.store.get(d), day);
+  assert.equal(record.timeline[0].sql, 'SELECT 1');
+  assert.equal(record.notes.text, 'Keep this');
+  assert.deepEqual(record.notes.pins, [0]);
+  assert.deepEqual(record.reports, [false]);
+  assert.equal(record.picks.saved, 'x');
+  assert.equal(await a.evaluate(c => TAI.store.importCode(c), code), 0);
+  assert.match(await a.innerText('.win'), /Imported from a streak code/);
+  assert.doesNotMatch(await a.textContent('.win'), /NaN|undefined|\?vs=|before 9:00|beat your time/i);
+  assert.equal(await a.locator('.vsres').count(), 0);
+
   await a.goto(base + '#/daily/2026-11-31');
   await a.waitForSelector('#howBtn');
   assert.equal(new URL(a.url()).hash, '');
+  assert.deepEqual(await a.evaluate(() => {
+    TAI.store.reset();
+    return [TAI.util.validDay('2028-02-29'), TAI.util.validDay('2027-02-29'),
+      TAI.store.importCode('TAI1-' + btoa('p1.202611311').replace(/=+$/, '')),
+      TAI.store.get('p1'), TAI.store.importCode(TAI.store.exportCode())];
+  }), [true, false, -1, null, 0]);
 }
 
 (async () => {
