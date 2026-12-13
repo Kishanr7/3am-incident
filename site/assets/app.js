@@ -189,7 +189,7 @@
         </div>
         <div class="hside">
         <h2 id="practice">Practice</h2>
-        <p class="small muted" style="margin-top:-4px">${TAI.PRACTICE_COUNT} more cases. Hard ones make you write a little SQL.</p>
+        <p class="small muted" style="margin-top:-4px">${st.practiceTotal} more cases. Hard ones make you write a little SQL.</p>
         <div class="tabs" aria-label="Difficulty">${['easy', 'medium', 'hard'].map((l) => `<button class="tab" data-l="${l}" aria-expanded="${l === lvl}" aria-controls="lib">${LEVEL_NAME[l]} <span class="muted">${done[l]}/${TAI.levelCases(l).length}</span></button>`).join('')}</div>
         ${lvl ? `<nav class="lib" id="lib" aria-label="${LEVEL_NAME[lvl]} practice cases">${lib}</nav>` : ''}
 
@@ -224,7 +224,7 @@
     const dlg = document.createElement('dialog');
     dlg.innerHTML = `<h2 style="margin-top:0">Your stats</h2>
       <div class="stats"><div><b>${st.played}</b><span>played</span></div><div><b>${st.solved}</b><span>solved</span></div><div><b>${st.current}</b><span>streak</span></div><div><b>${st.best}</b><span>best</span></div></div>
-      <p class="small" style="margin:0 0 8px">Practice cases solved: <b>${st.practiceSolved}</b> / ${TAI.PRACTICE_COUNT}</p>
+      <p class="small" style="margin:0 0 8px">Practice cases solved: <b>${st.practiceSolved}</b> / ${st.practiceTotal}</p>
       <p class="small" style="margin:0 0 8px">🛡️ <b>Streak protection:</b> Byte covers one missed day a week. ${st.coverReady ? 'Ready if you need it.' : `Used for ${U.fmtDay(st.lastCover)}; ready again on ${U.fmtDay(U.addDays(st.lastCover, 7))}.`}</p>
       <p class="small muted">No account needed: your streak lives in this browser. To keep it on another phone or laptop, copy your streak code there.</p>
       <div class="row"><button class="btn" id="exp" type="button">Copy streak code</button></div>

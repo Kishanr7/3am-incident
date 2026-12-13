@@ -25,6 +25,20 @@ async function check(browser, options) {
   await a.evaluate(() => document.fonts.ready);
   const start = await a.locator('.hero .primary').boundingBox();
   assert.ok(start.y + start.height <= a.viewportSize().height, 'Start below fold');
+  const total = await a.evaluate(() => ['easy', 'medium', 'hard'].flatMap(TAI.levelCases).length);
+  assert.equal(total, 122);
+  assert.match(await a.innerText('#practice + p'), new RegExp('^' + total + ' more cases'));
+
+  // Start with a real legacy save, including a retired practice case.
+  await a.evaluate(() => {
+    const retired = Array.from({ length: TAI.PRACTICE_COUNT }, (_, i) => i + 1).find(n => !TAI.listed(n));
+    const record = { timeline: [], reports: [true], picks: {}, solved: true, solvedAt: 30, queries: 1 };
+    localStorage.setItem('tai.v1', JSON.stringify({ cases: { ['p' + retired]: record, p2: record } }));
+  });
+  await a.reload();
+  await a.click('#statsBtn');
+  assert.match(await a.innerText('dialog'), /Practice cases solved:\s*1\s*\/\s*122/);
+  await a.keyboard.press('Escape');
 }
 
 (async () => {

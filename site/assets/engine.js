@@ -344,10 +344,11 @@
     const cur = run;
     const coverReady = !lastCover || diffDays(today, lastCover) >= 7;
     const recs = Object.keys(cases).filter((k) => /^\d{4}-/.test(k)).map((k) => cases[k]);
-    const prac = Object.keys(cases).filter((k) => /^p\d+$/.test(k) && cases[k].solved).length;
+    const practice = LEVEL_NAMES.flatMap(TAI.levelCases);
+    const prac = practice.filter((n) => cases['p' + n]?.solved).length;
     const solved = recs.filter((r) => r.solved);
     const avgQ = solved.length ? solved.reduce((a, r) => a + r.timeline.filter((e) => e.t !== 'hint').length, 0) / solved.length : 0;
-    return { covered, coverReady, lastCover, practiceSolved: prac, current: cur, best, played: recs.filter((r) => r.timeline.length || r.reports.length).length, solved: solved.length, avgQueries: avgQ };
+    return { covered, coverReady, lastCover, practiceSolved: prac, practiceTotal: practice.length, current: cur, best, played: recs.filter((r) => r.timeline.length || r.reports.length).length, solved: solved.length, avgQueries: avgQ };
   }
   TAI.streaks = streaks;
 })();
