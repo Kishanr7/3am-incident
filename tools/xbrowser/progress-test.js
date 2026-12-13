@@ -39,6 +39,9 @@ async function check(browser, options) {
   await a.click('#statsBtn');
   assert.match(await a.innerText('dialog'), /Practice cases solved:\s*1\s*\/\s*122/);
   await a.keyboard.press('Escape');
+  await a.goto(base + '#/daily/2026-11-31');
+  await a.waitForSelector('#howBtn');
+  assert.equal(new URL(a.url()).hash, '');
 }
 
 (async () => {

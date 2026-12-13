@@ -41,6 +41,7 @@
   const MS_DAY = 86400000;
   function toUTC(iso) { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d); }
   function fromUTC(ms) { const d = new Date(ms); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+  const validDay = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && fromUTC(toUTC(iso)) === iso;
   const addDays = (iso, n) => fromUTC(toUTC(iso) + n * MS_DAY);
   const diffDays = (a, b) => Math.round((toUTC(a) - toUTC(b)) / MS_DAY);
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -72,7 +73,7 @@
     return out;
   }
 
-  TAI.util = { mulberry32, hash, tools, pad, addDays, diffDays, fmtDay, fmtShort, dow, ts, todayISO, round2, num, money, pct, distractors };
+  TAI.util = { mulberry32, hash, tools, pad, addDays, diffDays, fmtDay, fmtShort, dow, ts, todayISO, validDay, round2, num, money, pct, distractors };
 
   // ---------- case catalogue ----------
   TAI.TEMPLATES = TAI.TEMPLATES || [];

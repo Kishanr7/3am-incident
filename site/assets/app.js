@@ -261,7 +261,7 @@
   }
   function openCase(kind, id) {
     const t = today();
-    if (kind === 'daily' && (id < TAI.EPOCH || id > t)) { goHome(true); return; }
+    if (kind === 'daily' && (!U.validDay(id) || id < TAI.EPOCH || id > t)) { goHome(true); return; }
     if (kind === 'practice' && !(id >= 1 && id <= TAI.PRACTICE_COUNT)) { goHome(true); return; }
     app.innerHTML = '<div class="wrap"><div class="loading" role="status">Waking up the warehouse…</div></div>';
     const token = openCase.token;
