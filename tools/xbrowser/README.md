@@ -19,6 +19,7 @@ cd tools/xbrowser
 npm init -y && npm i -D playwright@1.61.1 && npx playwright install webkit chromium
 python -m http.server 8767 --directory ../..      # in another terminal
 node xtest.js http://localhost:8767/site/          # about 10 minutes; screenshots in shots/
+XTEST_TRACE=1 node xtest.js http://localhost:8767/site/ "Safari (WebKit) 1440" # profile trace in shots/, 20s per cleanup step
 node offline-test.js                               # loads the site, switches the server off, plays a case
 node notes-test.js http://localhost:8767/site/     # case notes drawer on 6 setups
 node phone-order-test.js http://localhost:8767/site/ # phone order (job, channel, checks, tables, SQL, report), result under the tapped check, laptops unchanged, on 8 setups
@@ -29,7 +30,7 @@ node streakui-test.js http://localhost:8767/site/  # a missed day covered by Byt
 node runinplace-test.js http://localhost:8767/site/ # Run on your own query or the bonus query keeps the page still; the result (never right/wrong) shows right under Run, 10 setups
 node hints-test.js http://localhost:8767/site/   # four wrong numbers on a medium and a hard case: one more hint from Byte each time, never the full answer query, then the right number solves it; 11 setups
 node home-url-test.js http://localhost:8767/site/ # the home address has no #; old #/ links tidied; logo, back arrow, Back/Forward; Chrome, WebKit, iPhone
-node progress-test.js http://localhost:8767/site/ # carry links, cross-tab saves, legacy and imported progress, listed cases, long headlines and invalid dates on 6 setups
+node progress-test.js http://localhost:8767/site/ # carry links, retry and rollback, saved SQL, cross-tab saves, streak imports, listed cases, long headlines and dates on 6 setups
 node stats-test.js                                 # visit counts (GoatCounter stubbed, never real), privacy page, 404, CSP from site/_headers, SEO files; 8 setups. Pass a deploy-preview or live URL to test there
 node perf-test.js https://3am.kishanr7.com/  # page speed like Lighthouse mobile (Pixel 7, 4x CPU, slow 4G): FCP, LCP, CLS, KB; first and repeat visit
 node responsive-test.js http://localhost:8767/site/ [--shots] # every screen at 26 sizes (280 px to 4K, short landscape) in Chrome + 8 in WebKit: no sideways scroll, nothing off screen, 32 px+ tap targets on touch, nothing under the bottom bar

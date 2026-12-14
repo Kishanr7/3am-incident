@@ -27,6 +27,24 @@ const PROFILES = [
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];
 
+// A stalled Playwright transport can keep Node alive even after a rejected
+// timeout promise. Bound each close and never report a stalled profile as green.
+async function closeWithTimeout(resource, label) {
+  const timer = setTimeout(() => {
+    console.error('FAIL  ' + label + ' did not close within 20 seconds');
+    process.exit(1);
+  }, 20000);
+  try { await resource.close(); } finally { clearTimeout(timer); }
+}
+
+async function closeContext(ctx, label) {
+  try {
+    for (const page of ctx.pages()) await closeWithTimeout(page, label + ' page');
+  } finally {
+    await closeWithTimeout(ctx, label + ' context');
+  }
+}
+
 async function playAll(page, bugs) {
   // Every daily of this week + every practice case. Opens every check so every table is drawn.
   return page.evaluate(async () => {
@@ -78,6 +96,8 @@ async function runProfile([platform, label, engine, ctxOpts, launchOpts]) {
   let browser;
   try { browser = await engine.launch(launchOpts || {}); } catch (e) { res.bugs.push('LAUNCH FAILED: ' + e.message.split('\n')[0]); return res; }
   const ctx = await browser.newContext({ ...ctxOpts, locale: 'en-IN', timezoneId: 'Asia/Kolkata', serviceWorkers: 'allow' });
+  const tracing = process.env.XTEST_TRACE === '1';
+  if (tracing) await ctx.tracing.start({ screenshots: true, snapshots: true, sources: true });
   if (engine === chromium) await ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
   const page = await ctx.newPage();
   const errors = [];
@@ -245,7 +265,13 @@ async function runProfile([platform, label, engine, ctxOpts, launchOpts]) {
   }
   const uniq = [...new Set(errors)].filter((e) => !/net::ERR_INTERNET_DISCONNECTED|offline|Failed to load resource.*(internet|offline)/i.test(e));
   for (const e of uniq.slice(0, 8)) res.bugs.push(e);
-  await browser.close();
+  if (tracing || res.bugs.length) console.log('Before cleanup', JSON.stringify(res));
+  try {
+    if (tracing) await ctx.tracing.stop({ path: path.join(OUT, slug + '-trace.zip') });
+  } finally {
+    try { await closeContext(ctx, label); }
+    finally { await closeWithTimeout(browser, label + ' browser'); }
+  }
   return res;
 }
 
@@ -260,9 +286,9 @@ async function tzCheck() {
     await page.goto(BASE + '#/'); await page.waitForSelector('#howBtn');
     const r = await page.evaluate(() => ({ today: TAI.util.todayISO(), title: document.getElementById('todayTitle').textContent, no: TAI.caseFor(TAI.util.todayISO()).no }));
     out.push({ tz, ...r, errs });
-    await ctx.close();
+    await closeContext(ctx, tz);
   }
-  await browser.close();
+  await closeWithTimeout(browser, 'time zone browser');
   return out;
 }
 
@@ -274,8 +300,17 @@ async function tzCheck() {
     results.push(r);
     console.log(`${r.bugs.length ? 'FAIL' : 'PASS'}  ${r.platform.padEnd(8)} ${r.label.padEnd(28)} cases:${r.cases || 0}  ${r.notes.join(' | ')}`);
     for (const b of r.bugs) console.log('      - ' + b);
+    if (r.bugs.length) { process.exitCode = 1; break; }
   }
-  if (!ONLY) { const tz = await tzCheck(); console.log('TIMEZONES'); for (const z of tz) console.log('  ', z.tz.padEnd(20), z.today, '#' + z.no, z.errs.length ? 'ERR ' + z.errs.join(';') : 'ok'); results.push({ tz }); }
+  if (!ONLY && !process.exitCode) {
+    const tz = await tzCheck();
+    console.log('TIMEZONES');
+    for (const z of tz) {
+      console.log('  ', z.tz.padEnd(20), z.today, '#' + z.no, z.errs.length ? 'ERR ' + z.errs.join(';') : 'ok');
+      if (z.errs.length) process.exitCode = 1;
+    }
+    results.push({ tz });
+  }
   fs.writeFileSync(path.join(__dirname, 'results.json'), JSON.stringify(results, null, 2));
   console.log('done in', Math.round((Date.now() - t0) / 1000), 's');
 })();
