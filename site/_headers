@@ -6,7 +6,7 @@
 # update the hash and run tools/xbrowser/stats-test.js.
 /*
   Strict-Transport-Security: max-age=31536000
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-SmN8XwliBCsMqoWMoqqGS1KGeRiG3LY/yDvNbokQu3w=' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com https://gc.zgo.at; style-src 'self' 'unsafe-inline'; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: https://3am-incident.goatcounter.com; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://3am-incident.goatcounter.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-SmN8XwliBCsMqoWMoqqGS1KGeRiG3LY/yDvNbokQu3w=' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com https://gc.zgo.at https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: https://3am-incident.goatcounter.com; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://3am-incident.goatcounter.com https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Referrer-Policy: strict-origin-when-cross-origin
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
