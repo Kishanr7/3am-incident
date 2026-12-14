@@ -7,11 +7,13 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.16.1] - 2026-12-14: Restore saved games and keep shared case links
+
 ### Fixed
 - Transfers skip unreadable cases and show a notice if a save could not be restored. Valid progress already in this browser stays protected.
 - Shared daily cases, practice cases and time challenges open at the intended destination after a transfer.
 - Saved SQL stays visible and runs only on request after a reload. Running a saved query costs no extra game time.
-- HTML responses ask Cloudflare to leave the page unchanged so only GoatCounter loads. Offline cache version is now `tai-v50`.
+- Cloudflare Web Analytics can load and report page performance alongside GoatCounter. The offline cache is now `tai-v50`.
 
 ## [1.16.0] - 2026-12-13: Move to Cloudflare Pages and preserve player progress
 
@@ -472,7 +474,8 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 - Daily cases from seven generated case types, a practice library of 100 cases, streaks, the cast, and an installable
   app that works offline.
 
-[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.16.0...HEAD
+[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.16.1...HEAD
+[1.16.1]: https://github.com/Kishanr7/3am-incident/compare/v1.16.0...v1.16.1
 [1.16.0]: https://github.com/Kishanr7/3am-incident/compare/v1.15.2...v1.16.0
 [1.15.2]: https://github.com/Kishanr7/3am-incident/compare/v1.15.1...v1.15.2
 [1.15.1]: https://github.com/Kishanr7/3am-incident/compare/v1.15.0...v1.15.1

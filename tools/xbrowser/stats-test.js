@@ -1,7 +1,7 @@
 // Visit counts, privacy and security headers (v1.7.0), on 8 setups.
 //   node stats-test.js                      local: serves site/ as if it were the live host, with the headers from site/_headers
 //   node stats-test.js https://3am.kishanr7.com/
-// GoatCounter's script is always replaced by a stub, so tests never add to the real numbers. The stub sends each
+// Stub GoatCounter and intercept Cloudflare reports so tests never add to the real numbers. The stub sends each
 // count with fetch(), so the Content-Security-Policy's connect-src is exercised too.
 // Checks: one count per screen with the right path (home, daily, practice, case file #1, privacy), events (solved,
 // copy, beat-my-time link), no count when Global Privacy Control is on, no CSP violations or console errors,
@@ -63,6 +63,9 @@ function serveLocal(route) {
       await ctx.route('https://gc.zgo.at/**', (r) => r.fulfill({ status: 200, headers: { 'content-type': 'text/javascript' }, body: STUB }));
       await ctx.route('https://3am-incident.goatcounter.com/**', (r) => { const u = new URL(r.request().url()); hits.push(u.searchParams.get('p') + (u.searchParams.get('e') ? ' (event)' : '')); return r.fulfill({ status: 204, body: '' }); });
       if (LOCAL) await ctx.route(LIVE + '**', serveLocal);
+      // Allow the injected script to load, but keep both reporting endpoints local.
+      await ctx.route(/\/cdn-cgi\/rum(?:[/?]|$)|^https:\/\/cloudflareinsights\.com\//, r =>
+        r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' }, body: '' }));
       await ctx.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); try { localStorage.setItem('tai.toured', '1'); } catch (e) { /* */ } });
       if (extraInit) await ctx.addInitScript(extraInit);
       const p = await ctx.newPage();
@@ -74,15 +77,18 @@ function serveLocal(route) {
     try {
       const { ctx, p, hits, errors, csp } = await run();
       const settle = () => p.waitForTimeout(700);
-      const checkHTML = async response => {
-        const directives = (response.headers()['cache-control'] || '').toLowerCase().split(/,\s*/);
-        if (!directives.includes('public') || !directives.includes('no-transform')) bugs.push('missing no-transform on ' + response.url());
-        if (await p.locator('script[src*="static.cloudflareinsights.com"]').count()) bugs.push('unexpected analytics beacon on ' + response.url());
+      const checkHTML = response => {
+        const headers = response.headers();
+        if (/\bno-transform\b/i.test(headers['cache-control'] || '')) bugs.push('beacon injection disabled on ' + response.url());
+        const csp = (headers['content-security-policy'] || '').split(';').map(d => d.trim().split(/\s+/));
+        for (const [directive, host] of [['script-src', 'https://static.cloudflareinsights.com'], ['connect-src', 'https://cloudflareinsights.com']]) {
+          if (!csp.some(([name, ...sources]) => name === directive && sources.includes(host))) bugs.push(directive + ' missing ' + host + ' on ' + response.url());
+        }
       };
       // Home
       const resp = await p.goto(BASE); await p.waitForSelector('#statsBtn', { timeout: 20000 }); await settle(); await csp();
       const h = resp.headers();
-      await checkHTML(resp);
+      checkHTML(resp);
       if (!/^max-age=31536000(?:;|$)/.test(h['strict-transport-security'] || '')) bugs.push('missing one-year HSTS on home');
       if (!/script-src[^;]*gc\.zgo\.at/.test(h['content-security-policy'] || '')) bugs.push('no CSP header allowing gc.zgo.at on home');
       // How it works (opens the tour), then close it
@@ -111,11 +117,11 @@ function serveLocal(route) {
       });
       await settle(); await csp();
       // Case file #1: the SQL engine must start under the CSP
-      await checkHTML(await p.goto(BASE + 'case-1/'));
+      checkHTML(await p.goto(BASE + 'case-1/'));
       await p.waitForFunction(() => document.getElementById('boot') && document.getElementById('boot').hidden, null, { timeout: 25000 }).catch(() => bugs.push('case-1: SQL engine did not start'));
       await settle(); await csp();
       // Privacy page
-      await checkHTML(await p.goto(BASE + 'privacy/')); await settle(); await csp();
+      checkHTML(await p.goto(BASE + 'privacy/')); await settle(); await csp();
       if (!(await p.locator('h1', { hasText: 'Privacy' }).count())) bugs.push('privacy page has no heading');
       // 404
       const r404 = await p.goto(BASE + 'no-such-page/'); await settle(); await csp();
@@ -133,7 +139,7 @@ function serveLocal(route) {
       for (const e of errors) bugs.push('console: ' + e);
       notes.push(hits.length + ' counts');
       await ctx.close();
-      // Global Privacy Control on: nothing loads, nothing counted
+      // Global Privacy Control disables the game's GoatCounter integration.
       const g = await run(() => { Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true }); });
       await g.p.goto(BASE); await g.p.waitForSelector('#statsBtn', { timeout: 20000 }); await g.p.waitForTimeout(800);
       if (g.hits.length) bugs.push('counted with Global Privacy Control on: ' + g.hits.join(', '));
