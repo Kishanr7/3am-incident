@@ -312,6 +312,10 @@
     return S.raw.cards.find((x) => x.id === id) || null;
   }
   const cardOk = (e) => e.t === 'sql' || !!cardById(e.id);
+  // v1.16.0 saves do not distinguish imported SQL from locally typed queries.
+  // Only an explicit Run in this page can authorize a timeline entry.
+  const ranQueries = new WeakSet();
+  const savedRun = entry => ranQueries.has(entry) ? ownRun(entry.sql) : null;
   function entryHtml(e, i) {
     const c = S.c;
     if (e.t === 'card') {
@@ -325,9 +329,12 @@
     if (e.t === 'sql') {
       const at = clockText(START_MIN + STEP_MIN * (i + 1));
       // One line per query; tap it to see the result. Only one is open at a time (the latest result is under Run).
-      const run = ownRun(e.sql);
+      const run = savedRun(e);
+      const result = run ? verdictHtml(run, at) + (run.err ? '' : resultsHtml(run)) + ownTips(e, i, run)
+        : `<p class="small muted">Review this saved query before running it. It costs no extra game time.</p>
+           <button type="button" class="btn" data-run-saved="${i}">Run saved query</button>`;
       return `<article class="entry qrun" id="e${i}" data-q="${i}" tabindex="-1"><button class="pin" type="button" data-pin="${i}" aria-pressed="${pinned(i)}" aria-label="Pin to case notes">📌</button><span class="kind">Your query · ${at}</span>
-        <pre class="sql">${esc(e.sql)}</pre>${verdictHtml(run, at)}${run.err ? '' : resultsHtml(run)}${ownTips(e, i, run)}</article>`;
+        <pre class="sql">${esc(e.sql)}</pre>${result}</article>`;
     }
     if (e.t === 'hint') {
       const card = e.id && cardById(e.id);
@@ -411,6 +418,16 @@
 
     const feed = document.getElementById('feed');
     feed.innerHTML = rec.timeline.map((e, i) => (e.t === 'hint' ? '' : entryHtml(e, i))).join('');
+    feed.addEventListener('click', event => {
+      const button = event.target.closest('[data-run-saved]');
+      if (!button) return;
+      const i = Number(button.dataset.runSaved), entry = rec.timeline[i];
+      if (i !== S.active || entry?.t !== 'sql') return;
+      ranQueries.add(entry);
+      button.closest('.entry').outerHTML = entryHtml(entry, i);
+      setActive(i);
+      document.getElementById('e' + i).focus({ preventScroll: true });
+    });
     document.getElementById('chat').insertAdjacentHTML('beforeend', rec.timeline.map((e, i) => (e.t === 'hint' ? entryHtml(e, i) : '')).join(''));
     let last = null; rec.timeline.forEach((e, i) => { if (e.t !== 'hint' && cardOk(e)) last = i; });
     setActive(last);
@@ -506,7 +523,7 @@
     if (key) {
       for (let j = i - 1; j >= 0; j--) {
         const p = S.rec.timeline[j]; if (!p || p.t !== 'sql' || p.sql.trim() === e.sql.trim()) continue;
-        if (resultKey(ownRun(p.sql)) === key) { tips.push(`Same result as your query at ${clockText(START_MIN + STEP_MIN * (j + 1))}, so this change made no difference.`); break; }
+        if (resultKey(savedRun(p)) === key) { tips.push(`Same result as your query at ${clockText(START_MIN + STEP_MIN * (j + 1))}, so this change made no difference.`); break; }
       }
     }
     return tips.length ? `<div class="tips">${tips.map((t) => `<p>${t}</p>`).join('')}</div>` : '';
@@ -570,12 +587,13 @@
     const box = document.getElementById('qhist'); if (!box) return;
     const qs = S.rec.timeline.map((e, i) => ({ e, i })).filter((x) => x.e.t === 'sql');
     box.hidden = !qs.length;
-    box.innerHTML = qs.length ? `<h3>Your queries (${qs.length})</h3><ol>${qs.map(({ e, i }) => { const run = ownRun(e.sql); const meta = run.err ? 'error' : run.list.map((r) => r.total + (r.total === 1 ? ' row' : ' rows')).join(', ') || 'no result';
+    box.innerHTML = qs.length ? `<h3>Your queries (${qs.length})</h3><ol>${qs.map(({ e, i }) => { const run = savedRun(e); const meta = !run ? 'saved' : run.err ? 'error' : run.list.map((r) => r.total + (r.total === 1 ? ' row' : ' rows')).join(', ') || 'no result';
       return `<li><button type="button" class="qh${S.active === i ? ' on' : ''}" data-show="${i}" aria-pressed="${S.active === i}"><code>${esc(oneLine(e.sql, 70))}</code><span class="qmeta">${clockText(START_MIN + STEP_MIN * (i + 1))} · ${esc(meta)}</span></button></li>`; }).join('')}</ol>` : '';
   }
   // Adds a step: a check or a query becomes the one result shown under your SQL; a hint goes to the chat. Queries run
   // from a box (stay = an element in that box) keep the page where it is; checks move it only to show the whole result.
   function push(e, stay) {
+    if (e.t === 'sql') ranQueries.add(e);
     if (S.rec.solved) e.after = true;
     S.rec.timeline.push(e); save();
     const i = S.rec.timeline.length - 1;
