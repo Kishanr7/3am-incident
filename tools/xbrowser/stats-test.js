@@ -74,9 +74,15 @@ function serveLocal(route) {
     try {
       const { ctx, p, hits, errors, csp } = await run();
       const settle = () => p.waitForTimeout(700);
+      const checkHTML = async response => {
+        const directives = (response.headers()['cache-control'] || '').toLowerCase().split(/,\s*/);
+        if (!directives.includes('public') || !directives.includes('no-transform')) bugs.push('missing no-transform on ' + response.url());
+        if (await p.locator('script[src*="static.cloudflareinsights.com"]').count()) bugs.push('unexpected analytics beacon on ' + response.url());
+      };
       // Home
       const resp = await p.goto(BASE); await p.waitForSelector('#statsBtn', { timeout: 20000 }); await settle(); await csp();
       const h = resp.headers();
+      await checkHTML(resp);
       if (!/^max-age=31536000(?:;|$)/.test(h['strict-transport-security'] || '')) bugs.push('missing one-year HSTS on home');
       if (!/script-src[^;]*gc\.zgo\.at/.test(h['content-security-policy'] || '')) bugs.push('no CSP header allowing gc.zgo.at on home');
       // How it works (opens the tour), then close it
@@ -105,10 +111,11 @@ function serveLocal(route) {
       });
       await settle(); await csp();
       // Case file #1: the SQL engine must start under the CSP
-      await p.goto(BASE + 'case-1/'); await p.waitForFunction(() => document.getElementById('boot') && document.getElementById('boot').hidden, null, { timeout: 25000 }).catch(() => bugs.push('case-1: SQL engine did not start'));
+      await checkHTML(await p.goto(BASE + 'case-1/'));
+      await p.waitForFunction(() => document.getElementById('boot') && document.getElementById('boot').hidden, null, { timeout: 25000 }).catch(() => bugs.push('case-1: SQL engine did not start'));
       await settle(); await csp();
       // Privacy page
-      await p.goto(BASE + 'privacy/'); await settle(); await csp();
+      await checkHTML(await p.goto(BASE + 'privacy/')); await settle(); await csp();
       if (!(await p.locator('h1', { hasText: 'Privacy' }).count())) bugs.push('privacy page has no heading');
       // 404
       const r404 = await p.goto(BASE + 'no-such-page/'); await settle(); await csp();

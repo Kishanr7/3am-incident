@@ -41,7 +41,7 @@
   const MS_DAY = 86400000;
   function toUTC(iso) { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d); }
   function fromUTC(ms) { const d = new Date(ms); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
-  const validDay = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && fromUTC(toUTC(iso)) === iso;
+  const validDay = TAI.validDay;
   const addDays = (iso, n) => fromUTC(toUTC(iso) + n * MS_DAY);
   const diffDays = (a, b) => Math.round((toUTC(a) - toUTC(b)) / MS_DAY);
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -152,7 +152,6 @@
   // ---------- practice library: 100 fixed cases, not tied to a date ----------
   // #1–100: the first seven types, as published. #101–136: the four production incidents,
   // 3 easy, 3 medium and 3 hard of each (101–112 easy, 113–124 medium, 125–136 hard).
-  TAI.PRACTICE_COUNT = 136;
   const LEVELS = { easy: [1, 40], medium: [41, 75], hard: [76, 100] };
   TAI.LEVELS = LEVELS;
   const LEVEL_NAMES = ['easy', 'medium', 'hard'];
@@ -297,17 +296,8 @@
   // when two tabs are working on different cases at the same time.
   const KEY = 'tai.v1', PREFIX = KEY + '.case.';
   const cases = Object.create(null);
-  // A carry link can supply arbitrary strings. Only use recognizable records in the UI.
   function readCase(id, rec) {
-    if (!validDay(id) && !(/^p[1-9]\d*$/.test(id) && Number(id.slice(1)) <= TAI.PRACTICE_COUNT)) return;
-    if (!rec || !Array.isArray(rec.timeline) || !Array.isArray(rec.reports) ||
-        !rec.picks || typeof rec.picks !== 'object') return;
-    if (rec.timeline.some(e => !e || (e.t === 'sql' && typeof e.sql !== 'string'))) return;
-    if (rec.queries != null && !Number.isSafeInteger(rec.queries)) return;
-    const n = rec.notes;
-    if (n && (typeof n.text !== 'string' || !Array.isArray(n.pins) || !n.pins.every(Number.isSafeInteger) ||
-        !n.marks || !Object.values(n.marks).every(mark => ['', 'yes', 'no'].includes(mark)))) return;
-    cases[id] = rec;
+    if (TAI.validCase(id, rec)) cases[id] = rec;
   }
   function load() {
     try {

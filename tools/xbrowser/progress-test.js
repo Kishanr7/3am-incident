@@ -33,13 +33,79 @@ async function checkCarry(browser, options) {
   assert.deepEqual(await p.evaluate(() => [document.documentElement.dataset.theme,
     TAI.store.get('p1').solved, TAI.store.get('p2').notes]), ['dark', true, notes]);
   for (const key of ['tai.v1', 'tai.v1.case.p2']) {
-    await p.evaluate(k => { localStorage.clear(); localStorage.setItem(k, '{}'); }, key);
-    assert.deepEqual(await visit(encode(data)), { [key]: '{}' });
+    await p.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [key, data[key]]);
+    assert.deepEqual(await visit(encode({ ...data, [key]: 'broken' })), { [key]: data[key] });
   }
   await p.evaluate(() => localStorage.clear());
   for (const bad of ['!', 'ew', encode([]), encode({ 'tai.a': 'a'.repeat(102400), 'tai.b': 'b'.repeat(102400) })]) {
     assert.deepEqual(await visit(bad), {});
   }
+  assert.deepEqual(await visit(encode({ 'tai.v1.case.p1': '{', 'tai.v1': '{}' })), {});
+  assert.match(await p.innerText('#transferNotice'), /unreadable/);
+  await p.click('#transferNotice button');
+  assert.equal(await p.locator('#transferNotice').count(), 0);
+  // Old imports could leave invalid keys behind. A valid retry must still work.
+  await p.evaluate(() => {
+    localStorage.setItem('tai.v1', '{"cases":{}}');
+    localStorage.setItem('tai.v1.case.p2', '{');
+  });
+  assert.deepEqual(await visit(encode(data)), data);
+  await p.evaluate(() => localStorage.clear());
+  const mixed = JSON.stringify({ cases: { p1: record, p2: {} } });
+  assert.deepEqual(await visit(encode({ 'tai.v1': mixed })), { 'tai.v1': data['tai.v1'] });
+
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('tai.theme', 'light'); });
+  await p.addInitScript(() => {
+    if (location.search !== '?quota') return;
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'tai.notesPos') throw new DOMException('Storage full', 'QuotaExceededError');
+      return set.call(this, key, value);
+    };
+  });
+  await p.goto(base + '?quota#carry=' + encode(data));
+  assert.match(await p.innerText('#transferNotice'), /reopen the old address/);
+  assert.equal(p.url(), base + '?quota');
+  assert.deepEqual(await p.evaluate(() => ({ ...localStorage })), { 'tai.theme': 'light' });
+  assert.deepEqual(await visit(encode(data)), data);
+
+  // Restore the destination even if this browser already has saved cases.
+  for (const route of ['#/practice/7?vs=35.1', '#/daily/2026-11-30?vs=35.1']) {
+    const url = base + '?shared=' + (++n);
+    await p.goto(url + '#carry=' + encode({ route, 'tai.theme': 'light' }));
+    await p.waitForSelector('#ownSql', { state: 'attached' });
+    assert.equal(p.url(), url + route);
+    assert.deepEqual(await p.evaluate(() => [window.__tai.state.vs, localStorage.getItem('tai.theme')]), [{ at: 35, n: 1 }, 'dark']);
+  }
+  await p.evaluate(() => localStorage.clear());
+  assert.deepEqual(await visit(encode({ route: 'https://example.invalid/' })), {});
+
+  // Neither restoring the feed, showing history nor comparing a new result should run saved SQL.
+  const sql = 'SELECT 123 AS original';
+  const saved = { picks: {}, reports: [], timeline: [{ t: 'sql', sql, approved: true }] };
+  await visit(encode({ 'tai.v1.case.p7': JSON.stringify(saved), 'tai.toured': '1' }));
+  await p.evaluate(text => {
+    const queryAll = TAI.queryAll;
+    window.savedRuns = 0;
+    TAI.queryAll = (...args) => { if (args[1] === text) window.savedRuns++; return queryAll(...args); };
+    location.hash = '#/practice/7';
+  }, sql);
+  await p.waitForSelector('[data-run-saved]');
+  assert.equal(await p.textContent('#e0 pre.sql'), sql);
+  assert.equal(await p.evaluate(() => window.savedRuns), 0);
+  await p.evaluate(() => { document.querySelector('details.own').open = true; });
+  await p.fill('#ownSql', 'SELECT 2');
+  await p.click('#runOwn');
+  await p.click('[data-show="0"]');
+  assert.equal(await p.evaluate(() => window.savedRuns), 0);
+  const clock = await p.textContent('#clock');
+  await p.click('[data-run-saved]');
+  assert.equal(await p.evaluate(() => window.savedRuns), 1);
+  assert.equal(await p.textContent('#clock'), clock);
+  assert.equal(await p.locator('#e0 .qres').count(), 1);
+  await p.reload();
+  await p.waitForSelector('#e0 [data-run-saved]', { state: 'attached' });
+  assert.equal(await p.locator('#e0 .qres').count(), 0);
   await p.close();
 }
 

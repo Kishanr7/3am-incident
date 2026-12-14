@@ -13,6 +13,19 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
   Cross-Origin-Opener-Policy: same-origin
 
+# Keep the HTML unchanged at the edge, including the choice to use only GoatCounter.
+/
+  Cache-Control: public, no-transform, max-age=0, must-revalidate
+
+/case-1/
+  Cache-Control: public, no-transform, max-age=0, must-revalidate
+
+/privacy/
+  Cache-Control: public, no-transform, max-age=0, must-revalidate
+
+/*.html
+  Cache-Control: public, no-transform, max-age=0, must-revalidate
+
 /sw.js
   Cache-Control: no-cache
 

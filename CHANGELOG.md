@@ -7,6 +7,12 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+### Fixed
+- Transfers skip unreadable cases and show a notice if a save could not be restored. Valid progress already in this browser stays protected.
+- Shared daily cases, practice cases and time challenges open at the intended destination after a transfer.
+- Saved SQL stays visible and runs only on request after a reload. Running a saved query costs no extra game time.
+- HTML responses ask Cloudflare to leave the page unchanged so only GoatCounter loads. Offline cache version is now `tai-v50`.
+
 ## [1.16.0] - 2026-12-13: Move to Cloudflare Pages and preserve player progress
 
 ### Changed
