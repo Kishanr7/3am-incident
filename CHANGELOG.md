@@ -7,6 +7,12 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.17.1] - 2026-12-15: Softer night lighting
+
+### Changed
+- Replaced the bright rooftop lights with a softly lit office skyline and matching footer artwork.
+- The new artwork blends into the background on phones and stays darker behind the case text. The smaller home screen images are available offline with cache `tai-v53`.
+
 ## [1.17.0] - 2026-12-15: Night Shift
 
 ### Changed
@@ -484,7 +490,8 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 - Daily cases from seven generated case types, a practice library of 100 cases, streaks, the cast, and an installable
   app that works offline.
 
-[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.17.0...HEAD
+[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.17.1...HEAD
+[1.17.1]: https://github.com/Kishanr7/3am-incident/compare/v1.17.0...v1.17.1
 [1.17.0]: https://github.com/Kishanr7/3am-incident/compare/v1.16.1...v1.17.0
 [1.16.1]: https://github.com/Kishanr7/3am-incident/compare/v1.16.0...v1.16.1
 [1.16.0]: https://github.com/Kishanr7/3am-incident/compare/v1.15.2...v1.16.0
