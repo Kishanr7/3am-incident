@@ -7,8 +7,15 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
-- Let players open the home screen without waiting for SQL. Phones download smaller photographs, which also serve as offline fallbacks on larger screens.
-- Put today’s mystery and its start button first. The home screen now uses night photography, clearer weekly and practice controls, and motion that respects reduced-motion settings. Fonts and photos are available offline.
+## [1.17.0] - 2026-12-15: Night Shift
+
+### Changed
+- Today’s mystery and its start button now come first. The home screen features night photography, clearer weekly and practice controls, and animations that respect reduced-motion settings.
+- The home screen opens without waiting for the SQL engine. Phones download smaller photographs.
+- Fonts and photos are available offline. Larger screens can use the smaller photos when offline. The offline cache is now `tai-v52`.
+
+### Fixed
+- The WebKit test runner now handles each case separately so an answer from an earlier case cannot cause a false failure.
 
 ## [1.16.1] - 2026-12-14: Restore saved games and keep shared case links
 
@@ -477,7 +484,8 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 - Daily cases from seven generated case types, a practice library of 100 cases, streaks, the cast, and an installable
   app that works offline.
 
-[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.16.1...HEAD
+[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.17.0...HEAD
+[1.17.0]: https://github.com/Kishanr7/3am-incident/compare/v1.16.1...v1.17.0
 [1.16.1]: https://github.com/Kishanr7/3am-incident/compare/v1.16.0...v1.16.1
 [1.16.0]: https://github.com/Kishanr7/3am-incident/compare/v1.15.2...v1.16.0
 [1.15.2]: https://github.com/Kishanr7/3am-incident/compare/v1.15.1...v1.15.2
