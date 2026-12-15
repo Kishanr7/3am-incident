@@ -54,11 +54,12 @@ const SETUPS = [
       // Wednesday 18 Nov 2026, 09:00 local: the daily is medium.
       await p.clock.install({ time: new Date(2026, 10, 18, 9, 0, 0) });
       await p.goto(BASE + '#/'); await p.waitForSelector('#howBtn');
-      if (first) { const e = await engineChecks(p); for (const x of e.bugs) bugs.push(x); notes.push(`engine: ${e.cases} cases ${JSON.stringify(e.levels)}, leaks ${e.leaks}`); first = false; }
+      if (await p.evaluate(() => typeof window.initSqlJs !== 'undefined')) bugs.push('SQL loaded before opening a case');
       const lvl = await p.textContent('.lvl').catch(() => '');
       if (!/^Medium/.test(lvl)) bugs.push('home level tag on Wednesday: ' + lvl);
       await p.screenshot({ path: path.join(__dirname, 'shots', `step3-${slug}-home.png`) });
       await tap('.hero .btn'); await p.waitForSelector('#picks');
+      if (first) { const e = await engineChecks(p); for (const x of e.bugs) bugs.push(x); notes.push(`engine: ${e.cases} cases ${JSON.stringify(e.levels)}, leaks ${e.leaks}`); first = false; }
       const kicker = await p.textContent('.case-head .kicker');
       if (!/Medium/.test(kicker)) bugs.push('case label: ' + kicker);
       // the SQL box is open and empty: no query is handed over

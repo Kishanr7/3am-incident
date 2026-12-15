@@ -7,25 +7,41 @@
   const app = document.getElementById('app');
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const av = (who, cls) => `<span class="av ${cls || ''}">${CAST[who].svg}</span>`;
-  const MOON = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="var(--accent)"/><path d="M19.5 7.5a9 9 0 1 0 5 15.6A10 10 0 0 1 19.5 7.5z" fill="var(--surface)"/><circle cx="23" cy="9" r="1.3" fill="var(--surface)"/></svg>';
+  // Shared control icons on the home screen and in the case player.
+  const icon = (path) => `<svg class="symbol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  const MOON = icon('M21 14a9 9 0 0 1-11-11A9.5 9.5 0 1 0 21 14ZM17 1l.8 3.2L21 5l-3.2.8L17 9l-.8-3.2L13 5l3.2-.8Z');
+  const ARROW = icon('M4 12h16m-7-7 7 7-7 7');
+  const LOCK = icon('M6 10h12a1 1 0 0 1 1 1v9H5v-9a1 1 0 0 1 1-1ZM8 10V7a4 4 0 0 1 8 0v3m-4 4v2');
+  const signal = (level) => `<svg class="symbol signal" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path opacity=".28" d="M4 19v-5M11 19V9M18 19V4"/><path d="M4 19v-5${level !== 'easy' ? 'M11 19V9' : ''}${level === 'hard' ? 'M18 19V4' : ''}"/></svg>`;
   const START_MIN = 15, STEP_MIN = 5, MEETING_MIN = 60; // 08:15 start, 5 minutes per action, meeting at 09:00
 
   // Light/dark: follows the device until the player picks one; the choice is remembered on this device.
   function isDark() { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; }
-  function themeIcon() { return isDark() ? '☀️' : '🌙'; }
+  function themeIcon() {
+    return isDark() ? icon('M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5') : MOON;
+  }
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('#themeBtn'); if (!b) return;
     const next = isDark() ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem('tai.theme', next); } catch (err) { /* remembered for this visit only */ }
-    b.textContent = themeIcon();
+    b.innerHTML = themeIcon();
   });
 
-  let SQL = null;
+  // The home screen only needs the case generator. Share a single engine
+  // request across rapid case changes and allow retry after a failed load.
+  let sqlReady;
   function loadSql() {
-    if (SQL) return Promise.resolve(SQL);
-    if (typeof window.initSqlJs !== 'function') return Promise.reject(new Error('sql.js not loaded'));
-    return window.initSqlJs({ locateFile: (f) => TAI.SQL_CDN + f }).then((s) => (SQL = s));
+    if (sqlReady) return sqlReady;
+    sqlReady = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('sql.js not loaded'));
+      script.src = TAI.SQL_CDN + 'sql-wasm.js';
+      document.head.appendChild(script);
+    }).then(() => window.initSqlJs({ locateFile: (f) => TAI.SQL_CDN + f }))
+      .catch((err) => { sqlReady = null; throw err; });
+    return sqlReady;
   }
   function toast(text) {
     const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = text;
@@ -36,8 +52,13 @@
 
   // ---------------- install as an app ----------------
   let installEvt = null;
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (!S) renderHome(); });
-  window.addEventListener('appinstalled', () => { installEvt = null; if (!S) renderHome(); });
+  // An install prompt can arrive mid-animation or after a player has focused a control.
+  function updateInstallTip() {
+    const tip = document.getElementById('homeInstall');
+    if (tip) tip.innerHTML = installCard('home');
+  }
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; updateInstallTip(); });
+  window.addEventListener('appinstalled', () => { installEvt = null; updateInstallTip(); });
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   // Offered on phones and tablets only (desktop browsers have their own install icon), and on the
@@ -61,7 +82,7 @@
   });
   document.addEventListener('click', (e) => {
     if (!(e.target.closest && e.target.closest('#installBtn')) || !installEvt) return;
-    installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; if (!S) renderHome(); });
+    installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; updateInstallTip(); });
   });
 
 
@@ -89,10 +110,10 @@
     const tiles = info.map((p) => {
       const n = counts[p.id] || 0; const stars = n >= 7 ? 3 : n >= 3 ? 2 : n >= 1 ? 1 : 0;
       return n ? `<button class="pcard s${stars}" type="button" data-pattern="${p.id}" aria-label="${esc(p.name)}: solved ${n} times. Show tips."><span class="pic" aria-hidden="true">${PATTERN_ICON[p.id] || '🔎'}</span><b>${esc(p.name)}</b><span class="pst" aria-hidden="true">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span><span class="pn">${n} solved</span></button>`
-        : `<div class="pcard locked" aria-label="Locked pattern"><span class="pic" aria-hidden="true">?</span><b>Locked</b><span class="pn">Solve a new kind of case</span></div>`;
+        : `<div class="pcard locked">${LOCK}<b>Locked</b><span class="pn">Solve a new kind of case</span></div>`;
     }).join('');
-    return `<h2>Pattern deck <span class="small muted" style="font-family:var(--sans);font-weight:600">${got} of ${info.length}</span></h2>
-      <p class="small muted" style="margin-top:-4px">Every case teaches a real failure pattern. Collect them all; ★ at 1, 3 and 7 solves.</p>
+    return `<div class="deck-title"><h2>Pattern deck</h2><span class="deck-count">${got} of ${info.length}</span></div>
+      <p class="small muted">Each new kind of case unlocks a pattern. Earn stars at 1, 3 and 7 solves.</p>
       <div class="deck">${tiles}</div>`;
   }
   document.addEventListener('click', (e) => {
@@ -119,6 +140,21 @@
     const next = st.coverReady ? 'Byte can cover one more missed day if you need it.' : `Next cover ready on ${U.fmtDay(U.addDays(st.lastCover, 7))}.`;
     return `<p class="small cover">🐾 You missed ${mine.map(U.fmtDay).join(' and ')}, so Byte covered it and your streak kept going. Byte covers one missed day in any 7. ${next}</p>`;
   }
+  // Change only the practice list. Preserve scroll, keyboard focus and the tab transition.
+  function showLevel(level) {
+    openLevel = level;
+    const list = document.getElementById('lib');
+    document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.l === level)));
+    list.hidden = !level;
+    list.setAttribute('aria-label', level ? LEVEL_NAME[level] + ' practice cases' : 'Practice cases');
+    list.innerHTML = level ? TAI.levelCases(level).map((n) => {
+      const pm = TAI.practiceMeta(n);
+      const r = TAI.store.get('p' + n);
+      const state = r && r.solved ? 'solved' : r && r.timeline.length ? 'started' : '';
+      return `<a class="lcase ${state}" href="#/practice/${n}" aria-label="Practice ${n}, ${esc(pm.co.name)}${state ? ', ' + state : ''}"><b>${n}</b><span>${esc(pm.co.name)}</span><span class="st">${state === 'solved' ? '✓' : state === 'started' ? '•' : ''}</span></a>`;
+    }).join('') : '';
+  }
+
   function renderHome() {
     document.title = '3 a.m. Incident: a daily data mystery';
     const t = today();
@@ -132,82 +168,98 @@
       const r = TAI.store.get(d); const solved = r && r.solved && r.solvedOn === d;
       const late = r && r.solved && !solved; const covered = st.covered.indexOf(d) >= 0;
       const m = TAI.meta(d);
-      const mark = solved ? '✓' : covered ? '🐾' : late ? '✓' : r && r.timeline.length ? '•' : '&nbsp;';
+      const mark = solved ? '✓' : covered ? '🐾' : late ? '✓' : r && r.timeline.length ? '•' : '';
       const note = solved ? ', solved' : covered ? ', missed, covered by Byte so your streak continued' : late ? ', solved later (does not count for the streak)' : '';
-      return `<a class="day ${solved ? 'solved' : ''} ${covered ? 'covered' : ''} ${late ? 'late' : ''} ${d === t ? 'today' : ''}" href="#/daily/${d}" aria-label="Daily #${m.no}, ${U.fmtDay(d)}, ${m.co.name}${note}"${covered ? ' title="Missed, but Byte covered it: your streak kept going"' : ''}>
-        <span>${U.fmtDay(d).slice(0, 3)}</span><b>#${m.no}</b><span class="st">${mark}</span></a>`;
+      return `<a class="day ${solved ? 'solved' : ''} ${covered ? 'covered' : ''} ${late ? 'late' : ''}" href="#/daily/${d}"${d === t ? ' aria-current="date"' : ''} aria-label="${d === t ? 'Today, ' : ''}Daily #${m.no}, ${U.fmtDay(d)}, ${m.co.name}${note}"${covered ? ' title="Missed, but Byte covered it: your streak kept going"' : ''}>
+        <span>${d === t ? 'Today' : U.fmtDay(d).slice(0, 3)}</span><b>#${m.no}</b><span class="st">${mark}</span></a>`;
     }).join('');
-    const lvl = TAI.LEVELS[openLevel] ? openLevel : ''; // folded on every visit until a level is tapped
     const done = { easy: 0, medium: 0, hard: 0 };
     for (let n = 1; n <= TAI.PRACTICE_COUNT; n++) { const r = TAI.store.get('p' + n); if (r && r.solved && TAI.listed(n)) done[TAI.practiceMeta(n).level]++; }
-    let lib = '';
-    if (lvl) for (const n of TAI.levelCases(lvl)) {
-      const pm = TAI.practiceMeta(n); const r = TAI.store.get('p' + n);
-      const st2 = r && r.solved ? 'solved' : r && r.timeline.length ? 'started' : '';
-      lib += `<a class="lcase ${st2}" href="#/practice/${n}" aria-label="Practice ${n}, ${esc(pm.co.name)}${st2 ? ', ' + st2 : ''}"><b>${n}</b><span>${esc(pm.co.name)}</span><span class="st">${st2 === 'solved' ? '✓' : st2 === 'started' ? '•' : ''}</span></a>`;
-    }
     const cast = ['maya', 'sam', 'nia', 'theo', 'byte', 'gus', 'vendor'].map((k) => `<div class="card person">${av(k)}<div><b>${CAST[k].name}</b><div class="role">${CAST[k].role}</div></div><p>${esc(CAST[k].blurb)}</p></div>`).join('');
-
+    const caseNo = TAI.meta(t).no;
+    const [level, time, task] = c.level ? levelHint(c) : [];
+    const firstVisit = !app.classList.contains('home');
+    app.classList.add('home');
     app.innerHTML = `
-      <div class="wrap home">
-        <div class="top">
-          <a class="logo" href="./" data-home>${MOON}<span>3 a.m. Incident</span></a>
-          <button class="pill theme" id="themeBtn" aria-label="Switch light or dark mode">${themeIcon()}</button>
-          <button class="pill" id="statsBtn" aria-label="Your stats. Current streak ${st.current}${st.covered.length ? ', including ' + st.covered.length + ' missed ' + (st.covered.length === 1 ? 'day' : 'days') + ' covered by Byte' : ''}"${st.covered.length ? ` title="Streak ${st.current} · Byte covered ${st.covered.map(U.fmtDay).join(', ')}"` : ''}>🔥 ${st.current}${st.covered.length ? '<span class="cov" aria-hidden="true">🐾</span>' : ''}</button>
+      <section class="night hero" aria-labelledby="todayTitle"${firstVisit ? ' data-enter' : ''}>
+        <picture>
+          <source media="(max-width:740px)" srcset="assets/photos/tower-mobile.webp">
+          <img class="tower" src="assets/photos/tower.webp" width="1920" height="1100" fetchpriority="high" alt="">
+        </picture>
+        <div class="wrap">
+          <header class="top">
+            <a class="logo" href="./" data-home>${MOON}<span>3 a.m. Incident<span class="genre">A daily data mystery</span></span></a>
+            <div class="game-tools" role="group" aria-label="Game controls">
+              <button class="how" id="howBtn" type="button" aria-label="How it works">${icon('M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 5 2.2c-1 .8-2 1-2 2.8m0 3v.1')}<span>How it works</span></button>
+              <button class="theme" id="themeBtn" aria-label="Switch light or dark mode">${themeIcon()}</button>
+              <button id="statsBtn" aria-label="Your stats. Current streak ${st.current}${st.covered.length ? ', including ' + st.covered.length + ' missed ' + (st.covered.length === 1 ? 'day' : 'days') + ' covered by Byte' : ''}" title="Your stats${st.covered.length ? ' · Byte covered ' + st.covered.map(U.fmtDay).join(', ') : ' and streak'}">
+                ${icon('M4 20V10h4v10zm6 0V4h4v16zm6 0v-7h4v7z')}<span class="stats-label">Stats</span>
+                <span class="streak">${icon('M12 2c1 6-4 6-3 11-2-1-3-3-3-4-4 6-1 13 6 13 8 0 12-11 0-20Z')}<span class="sr">🔥 </span>${st.current}${st.covered.length ? '<span class="cov" aria-hidden="true">🐾</span>' : ''}</span>
+              </button>
+            </div>
+          </header>
+
+          <div class="dispatch-body">
+            <div class="briefing">
+              <div class="dispatch"><span>Today’s case #${caseNo}</span><time datetime="${t}">${U.fmtDay(t)}</time></div>
+              <h1 id="todayTitle">${esc(c.teaser)}</h1>
+              <p class="who">${av(c.reporter)}<span>Check the data for ${esc(CAST[c.reporter].name)} before the 9:00 meeting.</span></p>
+              ${level ? `<p class="lvl lvl-${c.level}"><span>${signal(c.level)}${level}</span> <span>${icon('M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2')}${time}</span> <span>${task}</span></p>` : ''}
+              <a class="btn primary" href="#/daily/${t}">${btn}${ARROW}</a>
+              ${warmupHtml(c, status)}
+              ${status === 'solved' ? nextDailyHtml() : ''}
+            </div>
+          </div>
         </div>
+      </section>
 
-        <div class="hmain">
-        <section class="intro" aria-label="What is this?">
-          <p class="lead">A daily puzzle for people who work with data.</p>
-          <p>A number on the dashboard looks wrong. Check the data, find out why, and tell your boss before the 9:00 meeting.</p>
-          <ol class="steps">
-            <li><span aria-hidden="true">📉</span>Spot the odd number</li>
-            <li><span aria-hidden="true">🔎</span>Tap to check the data</li>
-            <li><span aria-hidden="true">💬</span>Say what went wrong</li>
-          </ol>
-          <button class="btn link how" id="howBtn" type="button">How it works</button>
-        </section>
+      <section aria-label="Case library">
+        <div class="wrap library">
+          <div class="hmain">
+            <h2>This week’s cases</h2>
+            <nav class="week" aria-label="This week’s daily cases">${week}</nav>
+            ${coverLine(st, days)}
+            <p class="small muted">Missed a day? You can still play it. Only today’s case adds to your streak.</p>
+            <div id="homeInstall">${installCard('home')}</div>
+          </div>
 
-        <section class="card hero" aria-labelledby="todayTitle">
-          <div class="moon">${MOON}</div>
-          <div class="kicker">Today’s case · ${U.fmtDay(t)}</div>
-          <h1 id="todayTitle">${esc(c.teaser)}</h1>
-          <div class="who">${av(c.reporter)}<span class="small muted">${esc(CAST[c.reporter].name)} wants to know why.</span></div>
-          ${c.level ? `<p class="lvl lvl-${c.level}">${levelHint(c)}</p>` : ''}
-          <a class="btn primary" href="#/daily/${t}">${btn}</a>
-          ${warmupHtml(c, status)}
-          ${status === 'solved' ? nextDailyHtml() : ''}
-        </section>
-
-        <h2>This week</h2>
-        <nav class="week" aria-label="This week’s daily cases">${week}</nav>
-        ${coverLine(st, days)}
-        <p class="small muted">Missed a day? You can still play it. Only today’s case adds to your streak.</p>
-        ${installCard('home')}
-
-        ${deckHtml()}
+          <div class="hside">
+            <h2 id="practice">Practice cases</h2>
+            <p class="small muted">${st.practiceTotal} more cases. Hard ones make you write a little SQL.</p>
+            <div class="tabs" role="group" aria-label="Difficulty">${['easy', 'medium', 'hard'].map((l) => `<button class="tab" data-l="${l}" aria-expanded="false" aria-controls="lib">
+              <span class="difficulty">${signal(l)}${LEVEL_NAME[l]}</span>
+              <span class="muted">${done[l]}/${TAI.levelCases(l).length}</span>${icon('m6 9 6 6 6-6')}
+            </button>`).join('')}</div>
+            <nav class="lib" id="lib" hidden></nav>
+          </div>
+          <div class="hfoot">
+            ${deckHtml()}
+            <details class="crew">
+              <summary>Meet the crew ${icon('m6 9 6 6 6-6')}</summary>
+              <div class="cast">${cast}</div>
+            </details>
+          </div>
         </div>
-        <div class="hside">
-        <h2 id="practice">Practice</h2>
-        <p class="small muted" style="margin-top:-4px">${st.practiceTotal} more cases. Hard ones make you write a little SQL.</p>
-        <div class="tabs" aria-label="Difficulty">${['easy', 'medium', 'hard'].map((l) => `<button class="tab" data-l="${l}" aria-expanded="${l === lvl}" aria-controls="lib">${LEVEL_NAME[l]} <span class="muted">${done[l]}/${TAI.levelCases(l).length}</span></button>`).join('')}</div>
-        ${lvl ? `<nav class="lib" id="lib" aria-label="${LEVEL_NAME[lvl]} practice cases">${lib}</nav>` : ''}
-
-
+      </section>
+      <footer>
+        <div class="wrap">
+          <div class="wordmark" data-moment="giant-type-pass" aria-hidden="true">3 a.m. Incident</div>
+          <div class="credits">
+            <div>
+              <p>The companies and data are made up. Your progress stays on this device.</p>
+              <p>Made by Kishan · no account, no cookies</p>
+              <p>Photos by <a href="https://unsplash.com/photos/ZBtkqBXEz4E" rel="noopener">Oleksii S</a> and <a href="https://unsplash.com/photos/8CWyA6EZZhY" rel="noopener">Tsuyoshi Kozu</a> on Unsplash</p>
+            </div>
+            <nav aria-label="About the game"><a href="privacy/">Privacy</a><a href="https://github.com/Kishanr7/3am-incident" rel="noopener">Code on GitHub</a></nav>
+          </div>
         </div>
-        <div class="hfoot">
-        <details class="crew">
-          <summary>Meet the crew</summary>
-          <div class="cast">${cast}</div>
-        </details>
-
-        <p class="pilot">The companies and data are made up, and your progress stays on this device.</p>
-        <footer>Made by Kishan · no account, no cookies · <a href="privacy/">Privacy</a> · <a href="https://github.com/Kishanr7/3am-incident" rel="noopener">Code on GitHub</a></footer>
-        </div>
-      </div>`;
+      </footer>`;
     document.getElementById('statsBtn').onclick = () => showStats();
     startCountdown();
-    document.querySelectorAll('.tab').forEach((b) => { b.onclick = () => { const open = b.getAttribute('aria-expanded') === 'true'; openLevel = open ? '' : b.dataset.l; const y = scrollY; renderHome(); scrollTo(0, y); const t2 = document.querySelector('.tab[data-l="' + b.dataset.l + '"]'); if (t2) t2.focus(); }; });
+    showLevel(openLevel);
+    document.querySelectorAll('.tab').forEach((b) => {
+      b.onclick = () => showLevel(openLevel === b.dataset.l ? '' : b.dataset.l);
+    });
   }
 
   // Someone who has never solved a case and lands on a medium or hard day gets one quiet link to an easy case first.
@@ -259,20 +311,20 @@
   function clockText(m) { const h = 8 + Math.floor(m / 60), mm = m % 60; return U.pad(h) + ':' + U.pad(mm); }
 
   const LEVEL_NAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
-  const LEVEL_HINT = { easy: 'Easy · about 5 min · no SQL needed', medium: 'Medium · about 10 min · type the real number, write one short query', hard: 'Hard · 15–20 min · some checks missing, write your own SQL (a laptop helps)' };
-  // The line under today's case: level, time, and from Daily #22 how many questions (easy 2, medium 3, hard 4).
   function levelHint(c) {
     const n = c.questions.length;
-    if (n <= 2) return c.level === 'easy' && c.askFind ? 'Easy · about 5 min · pick the answers, write one short query' : LEVEL_HINT[c.level];
-    return c.level === 'medium' ? 'Medium · about 10 min · 3 questions, write one short query' : 'Hard · 15–20 min · 4 questions, write your own SQL (a laptop helps)';
+    if (c.level === 'easy') return ['Easy', 'about 5 min', c.askFind ? 'pick the answers, write one short query' : 'no SQL needed'];
+    if (c.level === 'medium') return ['Medium', 'about 10 min', n <= 2 ? 'type the real number, write one short query' : '3 questions, write one short query'];
+    return ['Hard', '15–20 min', (n <= 2 ? 'some checks missing' : '4 questions') + ', write your own SQL (a laptop helps)'];
   }
   function openCase(kind, id) {
     const t = today();
     if (kind === 'daily' && (!U.validDay(id) || id < TAI.EPOCH || id > t)) { goHome(true); return; }
     if (kind === 'practice' && !(id >= 1 && id <= TAI.PRACTICE_COUNT)) { goHome(true); return; }
+    app.classList.remove('home');
     app.innerHTML = '<div class="wrap"><div class="loading" role="status">Waking up the warehouse…</div></div>';
     const token = openCase.token;
-    loadSql().then(() => {
+    loadSql().then((SQL) => {
       if (token !== openCase.token) return; // the player navigated away while loading
       const c = kind === 'daily' ? TAI.dailyCase(id) : TAI.practiceCase(id);
       const db = TAI.buildDb(SQL, c);
@@ -281,6 +333,7 @@
       S = { c, db, key, iso: kind === 'daily' ? id : null, daily: kind === 'daily', practice: kind === 'practice' ? id : null, label, rec: TAI.store.get(key) || newRec(), vs: challenge };
       renderCase();
     }).catch(() => {
+      if (token !== openCase.token) return;
       app.innerHTML = '<div class="wrap"><div class="loading" role="alert">Couldn’t load the SQL engine. It needs an internet connection once. <a href="">Try again</a></div></div>';
     });
   }
