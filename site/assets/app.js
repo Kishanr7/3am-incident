@@ -183,8 +183,8 @@
     app.innerHTML = `
       <section class="night hero" aria-labelledby="todayTitle"${firstVisit ? ' data-enter' : ''}>
         <picture>
-          <source media="(max-width:740px)" srcset="assets/photos/tower-mobile.webp">
-          <img class="tower" src="assets/photos/tower.webp" width="2021" height="778" fetchpriority="high" alt="">
+          <source media="(max-width:740px)" srcset="assets/photos/tower-mobile.webp?v=54">
+          <img class="tower" src="assets/photos/tower.webp?v=54" width="2021" height="778" fetchpriority="high" alt="">
         </picture>
         <div class="wrap">
           <header class="top">
@@ -1125,6 +1125,6 @@
   window.__tai = { get state() { return S; } };
   // Installable app + offline play (iPhone: Share > Add to Home Screen; Android: Install app).
   if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* still playable online */ }); });
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { /* still playable online */ }); });
   }
 })();
