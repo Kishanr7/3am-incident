@@ -45,24 +45,36 @@ async function closeContext(ctx, label) {
   }
 }
 
-async function playAll(page, bugs) {
+async function playAll(page) {
   // Every daily of this week + every practice case. Opens every check so every table is drawn.
-  return page.evaluate(async () => {
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const routes = await page.evaluate(() => {
     TAI.store.reset();
     const routes = [];
     for (let i = 6; i >= 0; i--) { const d = TAI.util.addDays(TAI.util.todayISO(), -i); if (d >= TAI.EPOCH) routes.push('#/daily/' + d); }
     for (let n = 1; n <= TAI.PRACTICE_COUNT; n++) routes.push('#/practice/' + n);
-    const fails = [];
-    let widest = 0;
-    for (const r of routes) {
+    return routes;
+  });
+  const fails = [];
+  let widest = 0;
+  // Keep one browser session, but give each case its own evaluation. In a single
+  // long WebKit evaluation the answer callback reused an earlier case's number.
+  for (const route of routes) {
+    const result = await page.evaluate(async (r) => {
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const fails = [];
+      const [, kind, id] = r.split('/');
+      const key = kind === 'practice' ? 'p' + id : id;
       location.hash = r;
       let st;
       for (let k = 0; k < 200; k++) {
-        await sleep(25); st = window.__tai.state;
-        if (st && document.getElementById('picks') && (r.includes('practice') ? String(st.practice) === r.split('/')[2] : st.iso === r.split('/')[2])) break;
+        await sleep(25);
+        const current = window.__tai.state;
+        if (current && current.key === key && document.getElementById('picks')) {
+          st = current;
+          break;
+        }
       }
-      if (!st || !document.getElementById('picks')) { fails.push(r + ' did not open'); continue; }
+      if (!st) return { fails: [r + ' did not open'], width: 0 };
       const c = st.c;
       let guard = 0;
       while (guard++ < 30) {
@@ -72,23 +84,43 @@ async function playAll(page, bugs) {
       const h1 = document.querySelector('.case-head h1').textContent;
       if (h1.split(c.co.name).length > 2) fails.push(r + ' repeated company in title');
       // wrong answer first, then right
-      const answer = (q, right) => { const ty = document.getElementById('ans_' + q.id); if (ty) { ty.value = right ? String(c.answerQ.value) : '1'; ty.dispatchEvent(new Event('input')); return; } const o = q.options.find((x) => (right ? x.correct : !x.correct)); document.querySelector(`input[name="${q.id}"][value="${o.id}"]`).click(); };
-      for (const q of c.questions) answer(q, false);
+      const answer = (q, right, number) => {
+        const ty = document.getElementById('ans_' + q.id);
+        if (ty) {
+          ty.value = number;
+          ty.dispatchEvent(new Event('input', { bubbles: true }));
+          return;
+        }
+        const o = q.options.find((x) => (right ? x.correct : !x.correct));
+        document.querySelector(`#report input[name="${q.id}"][value="${o.id}"]`).click();
+      };
+      for (const q of c.questions) answer(q, false, '1');
       document.getElementById('send').click(); await sleep(5);
       if (st.rec.solved) fails.push(r + ' solved with wrong answers');
       if (!document.querySelector('.why')) fails.push(r + ' no explanation for wrong answer');
-      for (const q of c.questions) answer(q, true);
+      const number = c.typed ? String(c.answerQ.value) : '';
+      for (const q of c.questions) answer(q, true, number);
+      if (c.typed) {
+        const entered = document.getElementById('ans_number')?.value;
+        const picked = st.rec.picks.number;
+        if (entered !== number || picked !== number) {
+          fails.push(`${r} before send: expected ${number}, input ${entered}, recorded ${picked}`);
+        }
+      }
       document.getElementById('send').click(); await sleep(5);
-      if (!st.rec.solved) fails.push(r + ' not solved with right answers');
-      const w = document.documentElement.scrollWidth; widest = Math.max(widest, w);
+      if (!st.rec.solved) fails.push(r + ' not solved with right answers; rejected ' + Object.keys(st.rec.lastWrong || {}).join(', '));
+      const w = document.documentElement.scrollWidth;
       if (w > innerWidth + 1) fails.push(r + ' sideways scroll ' + w + '>' + innerWidth);
       // anything sticking out of the page
       const out = [...document.querySelectorAll('.wrap *')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && b.right > innerWidth + 1 && !e.closest('.tbl'); });
       if (out.length) fails.push(r + ' element past edge: ' + (out[0].className || out[0].tagName));
-    }
-    location.hash = '#/';
-    return { n: routes.length, fails, widest };
-  });
+      return { fails, width: w };
+    }, route);
+    fails.push(...result.fails);
+    widest = Math.max(widest, result.width);
+  }
+  await page.evaluate(() => { location.hash = '#/'; });
+  return { n: routes.length, fails, widest };
 }
 
 async function runProfile([platform, label, engine, ctxOpts, launchOpts]) {
@@ -234,6 +266,15 @@ async function runProfile([platform, label, engine, ctxOpts, launchOpts]) {
     const all = await playAll(page);
     res.cases = all.n;
     for (const f of all.fails) res.bugs.push(f);
+
+    // playAll ends with a hash navigation. Verify the returning home screen's
+    // photo before the next document replaces it and cancels its request.
+    const photo = await page.locator('.hero .tower').evaluate(async img => {
+      await img.decode();
+      const expected = matchMedia('(max-width:740px)').matches ? 'tower-mobile.webp' : 'tower.webp';
+      return img.currentSrc.endsWith('/' + expected) ? null : img.currentSrc;
+    });
+    if (photo !== null) res.bugs.push('wrong tower photo for viewport: ' + photo);
 
     // 5. Case 1 (full SQL console)
     await page.goto(BASE + 'case-1/');

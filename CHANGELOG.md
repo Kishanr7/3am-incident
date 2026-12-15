@@ -7,6 +7,9 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+- Let players open the home screen without waiting for SQL. Phones download smaller photographs, which also serve as offline fallbacks on larger screens.
+- Put today’s mystery and its start button first. The home screen now uses night photography, clearer weekly and practice controls, and motion that respects reduced-motion settings. Fonts and photos are available offline.
+
 ## [1.16.1] - 2026-12-14: Restore saved games and keep shared case links
 
 ### Fixed

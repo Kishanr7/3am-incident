@@ -65,6 +65,13 @@ async function check(p, label, touch, bugs) {
       try {
         // Home, with a practice level and the crew open
         await p.goto(BASE + '#/'); await p.waitForSelector('#howBtn');
+        await p.evaluate(() => document.fonts.ready);
+        const start = await p.locator('.hero .primary').boundingBox();
+        if (!start || start.y + start.height > h) bugs.push('home: daily action below the fold');
+        const today = p.locator('.week [aria-current="date"]');
+        if (await today.count() !== 1 || await today.getAttribute('href') !== await p.getAttribute('.hero .primary', 'href')) {
+          bugs.push('home: today must point to the daily case');
+        } else if (await today.evaluate(a => a.scrollWidth > a.clientWidth)) bugs.push('home: today label overflow');
         await check(p, 'home', touch, bugs);
         await p.click('.tab[data-l="easy"]'); await sleep(150);
         await p.evaluate(() => { const d = document.querySelector('details.crew'); if (d) d.open = true; });

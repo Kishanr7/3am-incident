@@ -1,6 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-type="software" data-radius="soft">
 <head>
+<meta name="page-type" content="software">
+<meta name="site-kind" content="gaming">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="A daily puzzle for people who work with data: a dashboard number looks wrong. Find out why with real SQL before the 9:00 meeting.">
@@ -27,8 +29,8 @@
  {"@type":"VideoGame","@id":"https://3am.kishanr7.com/#game","name":"3 a.m. Incident","url":"https://3am.kishanr7.com/","description":"A daily puzzle for people who work with data. A number on the dashboard looks wrong: check the data with real SQL, find out why, and tell your boss before the 9:00 meeting.","image":"https://3am.kishanr7.com/og.png","genre":["Puzzle","Mystery","Educational"],"gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Any (web browser)","playMode":"SinglePlayer","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"inLanguage":"en","keywords":"SQL puzzle, daily game, data engineering, root cause analysis, data quality, SQLite","author":{"@type":"Person","name":"Kishan","url":"https://github.com/Kishanr7"},"license":"https://opensource.org/licenses/MIT","codeRepository":"https://github.com/Kishanr7/3am-incident","isPartOf":{"@id":"https://3am.kishanr7.com/#site"}}
 ]}
 </script>
-<meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141a1c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f7f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#091316" media="(prefers-color-scheme: dark)">
 <script src="assets/save-format.js"></script>
 <script src="assets/carry.js"></script>
 <script>try{var t=localStorage.getItem("tai.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script>
@@ -41,12 +43,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="3am Incident">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="preload" as="font" type="font/woff2" crossorigin href="https://cdn.jsdelivr.net/npm/@fontsource/lato@5.3.0/files/lato-latin-400-normal.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="https://cdn.jsdelivr.net/npm/@fontsource-variable/fraunces@5.3.0/files/fraunces-latin-soft-normal.woff2">
 <link rel="stylesheet" href="assets/app.css">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/figtree.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/sora.woff2">
 </head>
 <body>
+<!-- Daily data mystery. The current case leads, with this week's cases and practice below. -->
 <main id="app"><div class="wrap"><div class="loading" role="status">Loading…</div>
 <div class="static-intro">
 <h1>3 a.m. Incident: a daily data mystery</h1>
@@ -54,7 +56,6 @@
 <p>A new case every day, easy on Monday and harder by the weekend, plus a practice library. Free, no sign-up, works offline once loaded. <a href="privacy/">Privacy</a> · <a href="https://github.com/Kishanr7/3am-incident">Code on GitHub</a></p>
 </div></div></main>
 <noscript><div class="wrap"><p><b>This game needs JavaScript.</b> It runs a real SQLite database in your browser. Turn JavaScript on to play, or read about it on <a href="https://github.com/Kishanr7/3am-incident">GitHub</a>.</p></div></noscript>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
 <script src="assets/engine.js"></script>
 <script src="assets/cases.js"></script>
 <script src="assets/cases2.js"></script>
