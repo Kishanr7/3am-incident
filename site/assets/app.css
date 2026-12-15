@@ -110,8 +110,8 @@ button.pill{cursor:pointer;min-height:40px;min-width:40px;justify-content:center
 .credits nav a{display:flex;align-items:center;min-height:44px;font-weight:600}
 .wordmark{color:var(--mute);font:700 min(12.7vw,176px)/1.18 var(--display);letter-spacing:-.04em;margin-bottom:clamp(16px,2vw,28px)}
 @supports (background-clip:text){
-  .wordmark{background:#19373f url(photos/windows.webp) center/cover no-repeat;background-clip:text;color:rgb(172 238 243 / .51)}
-  @media(max-width:740px){.wordmark{background-image:url(photos/windows-mobile.webp)}}
+  .wordmark{background:#19373f url(photos/windows.webp?v=54) center/cover no-repeat;background-clip:text;color:rgb(172 238 243 / .51)}
+  @media(max-width:740px){.wordmark{background-image:url(photos/windows-mobile.webp?v=54)}}
 }
 @media (forced-colors:active){.wordmark{color:CanvasText}}
 

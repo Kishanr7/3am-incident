@@ -7,6 +7,12 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.17.2] - 2026-12-15: Refresh cached artwork
+
+### Fixed
+- Returning players get the new skyline, styling and footer on the next online page load, even if the browser cached the previous files for four hours.
+- The offline cache now refreshes from the network during installation. Saved progress stays on the device. The cache version is `tai-v54`.
+
 ## [1.17.1] - 2026-12-15: Softer night lighting
 
 ### Changed
@@ -490,7 +496,8 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 - Daily cases from seven generated case types, a practice library of 100 cases, streaks, the cast, and an installable
   app that works offline.
 
-[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.17.1...HEAD
+[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.17.2...HEAD
+[1.17.2]: https://github.com/Kishanr7/3am-incident/compare/v1.17.1...v1.17.2
 [1.17.1]: https://github.com/Kishanr7/3am-incident/compare/v1.17.0...v1.17.1
 [1.17.0]: https://github.com/Kishanr7/3am-incident/compare/v1.16.1...v1.17.0
 [1.16.1]: https://github.com/Kishanr7/3am-incident/compare/v1.16.0...v1.16.1

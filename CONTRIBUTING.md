@@ -42,7 +42,8 @@ Run before every pull request, on all platforms (see [tools/xbrowser/README.md](
 - **Every bug fix comes with a test** that fails without it.
 - **Every commit leaves the site working** and the tests passing.
 - **Bump the version:** add a section to [CHANGELOG.md](CHANGELOG.md), and bump `VERSION` in `site/sw.js` whenever files
-  under `site/` change.
+  under `site/` change. When a cached asset changes, update its `?v=` suffix in the pages or files that load it
+  and in the worker's offline list. A new worker alone cannot invalidate a browser's fresh HTTP cache.
 - **Open a pull request against `main`**, titled `vX.Y.Z: what changed`. The body says what changed and why, then the
   test results.
 - **Merge with a merge commit** (`Merge vX.Y.Z: what changed (#N)`), not squash. Cloudflare Pages deploys `main`, so merging

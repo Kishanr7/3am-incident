@@ -272,9 +272,10 @@ async function runProfile([platform, label, engine, ctxOpts, launchOpts]) {
     const photo = await page.locator('.hero .tower').evaluate(async img => {
       await img.decode();
       const expected = matchMedia('(max-width:740px)').matches ? 'tower-mobile.webp' : 'tower.webp';
-      return img.currentSrc.endsWith('/' + expected) ? null : img.currentSrc;
+      const url = new URL(img.currentSrc);
+      return url.pathname.endsWith('/' + expected) && url.searchParams.get('v') ? null : img.currentSrc;
     });
-    if (photo !== null) res.bugs.push('wrong tower photo for viewport: ' + photo);
+    if (photo !== null) res.bugs.push('wrong or unversioned tower photo: ' + photo);
 
     // 5. Case 1 (full SQL console)
     await page.goto(BASE + 'case-1/');
