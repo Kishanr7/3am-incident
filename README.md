@@ -123,4 +123,4 @@ What changed in each version is in [CHANGELOG.md](CHANGELOG.md). How to work on 
 
 The game and sql.js use the MIT license. See [LICENSE](LICENSE). The fonts use the SIL Open Font License. [Local font licenses](site/assets/fonts/) cover Sora, Figtree and Martian Mono. The standalone first case uses Fraunces and Lato.
 
-Night photographs by [Oleksii S](https://unsplash.com/photos/ZBtkqBXEz4E) and [Tsuyoshi Kozu](https://unsplash.com/photos/8CWyA6EZZhY) are covered by the [Unsplash License](https://unsplash.com/license).
+The home screen and footer use AI-generated artwork created for the game.

@@ -2,7 +2,7 @@
    Own files: network first (so updates arrive), cache as the offline fallback.
    The SQL engine from cdnjs: cache first (its URL is versioned and never changes).
    Anything else from another host (the GoatCounter visit counter) is left alone: never cached, so it fails quietly offline. */
-const VERSION = 'tai-v52';
+const VERSION = 'tai-v53';
 const CORE = ['./', 'index.html', 'assets/save-format.js', 'assets/carry.js', 'assets/app.css', 'assets/engine.js', 'assets/cases.js', 'assets/cases2.js', 'assets/cases3.js', 'assets/fixes.js', 'assets/tables.js', 'assets/cast.js', 'assets/app.js', 'assets/stats.js',
   'assets/photos/tower-mobile.webp', 'assets/photos/windows-mobile.webp',
   'assets/fonts/figtree.woff2', 'assets/fonts/sora.woff2', 'assets/fonts/martian-mono.woff2',

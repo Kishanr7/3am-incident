@@ -184,7 +184,7 @@
       <section class="night hero" aria-labelledby="todayTitle"${firstVisit ? ' data-enter' : ''}>
         <picture>
           <source media="(max-width:740px)" srcset="assets/photos/tower-mobile.webp">
-          <img class="tower" src="assets/photos/tower.webp" width="1920" height="1100" fetchpriority="high" alt="">
+          <img class="tower" src="assets/photos/tower.webp" width="2021" height="778" fetchpriority="high" alt="">
         </picture>
         <div class="wrap">
           <header class="top">
@@ -248,7 +248,6 @@
             <div>
               <p>The companies and data are made up. Your progress stays on this device.</p>
               <p>Made by Kishan · no account, no cookies</p>
-              <p>Photos by <a href="https://unsplash.com/photos/ZBtkqBXEz4E" rel="noopener">Oleksii S</a> and <a href="https://unsplash.com/photos/8CWyA6EZZhY" rel="noopener">Tsuyoshi Kozu</a> on Unsplash</p>
             </div>
             <nav aria-label="About the game"><a href="privacy/">Privacy</a><a href="https://github.com/Kishanr7/3am-incident" rel="noopener">Code on GitHub</a></nav>
           </div>
