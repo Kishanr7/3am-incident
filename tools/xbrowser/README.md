@@ -2,7 +2,7 @@
 
 Runs the real game in the three browser engines that matter, at real device sizes, with touch where the device has it.
 
-**Rule: every test run covers all platforms: Windows, Mac, Android and iPhone (plus iPad and a 320 px phone where it applies).** That includes feature tests, not only the full run. After each deploy, run the tests again against the live URL. Report results per platform, and say what could not be tested (real devices, Firefox on this PC, the native share sheet).
+**Rule: every test run covers all platforms: Windows, Mac, Android and iPhone (plus iPad and a 320 px phone where it applies).** That includes feature tests, not only the full run. After each deploy, run the tests again against the live URL. Report results per platform, and say what could not be tested (real devices, the native share sheet).
 
 | Platform | Setups |
 | --- | --- |
@@ -16,7 +16,7 @@ For every setup: first visit (no pop-up, Start on the first screen, easy warm-up
 
 ```bash
 cd tools/xbrowser
-npm init -y && npm i -D playwright@1.61.1 && npx playwright install webkit chromium
+npm init -y && npm i -D playwright@1.61.1 && npx playwright install webkit chromium firefox
 python -m http.server 8767 --directory ../..      # in another terminal
 node xtest.js http://localhost:8767/site/          # about 10 minutes; screenshots in shots/
 XTEST_TRACE=1 node xtest.js http://localhost:8767/site/ "Safari (WebKit) 1440" # profile trace in shots/, 20s per cleanup step
@@ -31,6 +31,7 @@ node runinplace-test.js http://localhost:8767/site/ # Run on your own query or t
 node hints-test.js http://localhost:8767/site/   # four wrong numbers on a medium and a hard case: one more hint from Byte each time, never the full answer query, then the right number solves it; 11 setups
 node home-url-test.js http://localhost:8767/site/ # the home address has no #; old #/ links tidied; logo, back arrow, Back/Forward; Chrome, WebKit, iPhone
 node progress-test.js http://localhost:8767/site/ # carry links, retry and rollback, saved SQL, cross-tab saves, streak imports, listed cases, long headlines and dates on 6 setups
+node wrong-report-test.js http://localhost:8767/site/ # a wrong report costs 15 minutes; dailies before the start date, old saves and solved times unchanged; carry links keep the cost; 7 setups with Firefox
 node stats-test.js                                 # visit counts (GoatCounter stubbed, never real), privacy page, 404, CSP from site/_headers, SEO files; 8 setups. Pass a deploy-preview or live URL to test there
 node perf-test.js https://3am.kishanr7.com/  # page speed like Lighthouse mobile (Pixel 7, 4x CPU, slow 4G): FCP, LCP, CLS, KB; first and repeat visit
 node responsive-test.js http://localhost:8767/site/ [--shots] # every screen at 26 sizes (280 px to 4K, short landscape) in Chrome + 8 in WebKit: no sideways scroll, nothing off screen, 32 px+ tap targets on touch, nothing under the bottom bar
@@ -38,4 +39,4 @@ node responsive-test.js http://localhost:8767/site/ [--shots] # every screen at 
 
 On the live site, preload `no-goatcounter.js` (`node -r ./no-goatcounter.js xtest.js https://3am.kishanr7.com/`) so test runs never send visit counts. Without it, GoatCounter's script loads and its requests show up as console errors and cancelled requests. `stats-test.js` stubs the counter itself.
 
-Limits: WebKit here is Playwright's build of Safari's engine on Windows, not Safari on a real iPhone or Mac. Playwright's own offline switch blocks the service worker in WebKit, so offline is tested by stopping the server instead. Firefox's test build does not start on this PC (missing Windows runtime); Firefox was checked by feature review only.
+Limits: WebKit here is Playwright's build of Safari's engine on Windows, not Safari on a real iPhone or Mac. Playwright's own offline switch blocks the service worker in WebKit, so offline is tested by stopping the server instead. Firefox (Playwright 1.61.1, firefox-1532) runs the wrong-report test; the older tests don't use it yet. It is desktop Firefox on Windows, not Firefox on a phone.

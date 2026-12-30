@@ -7,6 +7,15 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-30: Wrong reports cost time
+
+### Changed
+- A wrong report now adds 15 minutes to the clock on every level, so guessing no longer beats checking the data. The cost is shown next to Send.
+- Dailies follow the rule from 4 January 2027 (`TAI.WRONG_FROM`); earlier ones never change. Practice cases follow it at once.
+- Typing something that isn’t a number asks again. It costs nothing, no longer counts towards Byte’s hints, and the other answers are not graded.
+- Wrong reports sent before this version are not charged, and solved cases keep their times.
+- The offline cache is now `tai-v55`. `engine.js` and `save-format.js` carry a `?v=` suffix, so a returning browser cannot pair the new game with an old cached engine.
+
 ## [1.17.2] - 2026-12-15: Refresh cached artwork
 
 ### Fixed

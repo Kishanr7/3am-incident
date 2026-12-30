@@ -188,6 +188,12 @@
      From v1.14.0 Run never says right or wrong on any level: only the Report judges the number. */
   TAI.LEVEL2_FROM = '2026-11-23';
   TAI.LEVEL3_FROM = '2026-11-24';
+  /* From WRONG_FROM a wrong report costs WRONG_MIN minutes of game time, so guessing no longer beats checking.
+     Practice cases follow it at once. Only reports sent after the update are charged (rec.lost), so saves in progress
+     and solved times never change. */
+  TAI.WRONG_FROM = '2027-01-04';
+  TAI.WRONG_MIN = 15;
+  TAI.wrongCost = (c) => (c.practice || c.date >= TAI.WRONG_FROM ? TAI.WRONG_MIN : 0);
   const NEWEST = 3;
   const fixCards = (c) => { const fix = NO_ANSWER_SQL[c.tpl.id] || {}; c.cards = c.cards.map((x) => (fix[x.id] ? Object.assign({}, x, { sql: fix[x.id](c.D), title: x.title.replace(/^Raw orders vs the dashboard/, 'Raw order count vs the dashboard') }) : x)); };
   function applyLevel(c, level, gen) {

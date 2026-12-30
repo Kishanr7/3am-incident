@@ -17,6 +17,7 @@ const BASE = process.argv[2] || 'http://localhost:8767/site/';
     await p.goForward(); if (!(await home())) bugs.push('Forward did not return home'); if (p.url().includes('#')) bugs.push('Forward address: ' + p.url());
     await p.goto(BASE + '#/practice/3'); await caseOn(); await click('.case .back'); if (!(await home())) bugs.push('back arrow did not go home');
     await p.goto(BASE + '#/daily/2099-01-01'); await p.waitForFunction(() => !location.hash, null, { timeout: 8000 }).catch(() => {}); if (!(await home())) bugs.push('future daily did not fall back home'); if (p.url().includes('#')) bugs.push('fallback address has #: ' + p.url());
+    if (bugs.length) process.exitCode = 1;
     console.log((bugs.length ? 'FAIL ' : 'PASS ') + n + (bugs.length ? '\n  - ' + bugs.join('\n  - ') : '')); fails += bugs.length ? 1 : 0;
     await b.close(); }
   console.log(fails ? fails + ' failed' : 'ALL PASS'); })();

@@ -306,7 +306,10 @@
     TAI.store.put(S.key, S.rec);
   }
   const actions = () => S.rec.timeline.length;
-  function clockMin() { return START_MIN + STEP_MIN * actions(); }
+  // Minutes lost to wrong reports sent by step k (rec.lost holds [timeline length, minutes] per charged report).
+  const lost = (k) => (S.rec.lost || []).reduce((sum, [at, min]) => (at <= k ? sum + min : sum), 0);
+  function clockMin() { return START_MIN + STEP_MIN * actions() + lost(actions()); }
+  const stepMin = (i) => START_MIN + STEP_MIN * (i + 1) + lost(i); // when timeline entry i happened
   function clockText(m) { const h = 8 + Math.floor(m / 60), mm = m % 60; return U.pad(h) + ':' + U.pad(mm); }
 
   const LEVEL_NAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
@@ -375,11 +378,11 @@
       if (!card) return '';
       let res; try { res = tableHtml(TAI.query(S.db, card.sql, 30)); } catch (err) { res = `<p class="err">${esc(err.message)}</p>`; }
       const voice = card.voice ? `<div class="voice">${av(card.voice.who)}<p><b>${esc(CAST[card.voice.who].name)}:</b> ${esc(card.voice.text)}</p></div>` : '';
-      return `<article class="entry" id="e${i}" tabindex="-1"><button class="pin" type="button" data-pin="${i}" aria-pressed="${pinned(i)}" aria-label="Pin to case notes">📌</button><span class="kind">${esc(card.kind)} · ${clockText(START_MIN + STEP_MIN * (i + 1))}</span><h3>${esc(card.title)}</h3>
+      return `<article class="entry" id="e${i}" tabindex="-1"><button class="pin" type="button" data-pin="${i}" aria-pressed="${pinned(i)}" aria-label="Pin to case notes">📌</button><span class="kind">${esc(card.kind)} · ${clockText(stepMin(i))}</span><h3>${esc(card.title)}</h3>
         <details><summary>Show SQL</summary><pre class="sql">${esc(card.sql)}</pre></details>${res}${voice}</article>`;
     }
     if (e.t === 'sql') {
-      const at = clockText(START_MIN + STEP_MIN * (i + 1));
+      const at = clockText(stepMin(i));
       // One line per query; tap it to see the result. Only one is open at a time (the latest result is under Run).
       const run = savedRun(e);
       const result = run ? verdictHtml(run, at) + (run.err ? '' : resultsHtml(run)) + ownTips(e, i, run)
@@ -391,7 +394,7 @@
     if (e.t === 'hint') {
       const card = e.id && cardById(e.id);
       const text = card ? `*walks across your keyboard and sits on “${card.title}”* Mrrp.` : '*curls up on the report form* Mrrp. (You’ve seen enough. Tell Maya.)';
-      return `<div class="msg byte" id="e${i}" tabindex="-1">${av('byte')}<div class="bubble"><span class="name">Byte · ${clockText(START_MIN + STEP_MIN * (i + 1))}</span>${esc(text)}</div></div>`;
+      return `<div class="msg byte" id="e${i}" tabindex="-1">${av('byte')}<div class="bubble"><span class="name">Byte · ${clockText(stepMin(i))}</span>${esc(text)}</div></div>`;
     }
     return '';
   }
@@ -575,7 +578,7 @@
     if (key) {
       for (let j = i - 1; j >= 0; j--) {
         const p = S.rec.timeline[j]; if (!p || p.t !== 'sql' || p.sql.trim() === e.sql.trim()) continue;
-        if (resultKey(savedRun(p)) === key) { tips.push(`Same result as your query at ${clockText(START_MIN + STEP_MIN * (j + 1))}, so this change made no difference.`); break; }
+        if (resultKey(savedRun(p)) === key) { tips.push(`Same result as your query at ${clockText(stepMin(j))}, so this change made no difference.`); break; }
       }
     }
     return tips.length ? `<div class="tips">${tips.map((t) => `<p>${t}</p>`).join('')}</div>` : '';
@@ -640,7 +643,7 @@
     const qs = S.rec.timeline.map((e, i) => ({ e, i })).filter((x) => x.e.t === 'sql');
     box.hidden = !qs.length;
     box.innerHTML = qs.length ? `<h3>Your queries (${qs.length})</h3><ol>${qs.map(({ e, i }) => { const run = savedRun(e); const meta = !run ? 'saved' : run.err ? 'error' : run.list.map((r) => r.total + (r.total === 1 ? ' row' : ' rows')).join(', ') || 'no result';
-      return `<li><button type="button" class="qh${S.active === i ? ' on' : ''}" data-show="${i}" aria-pressed="${S.active === i}"><code>${esc(oneLine(e.sql, 70))}</code><span class="qmeta">${clockText(START_MIN + STEP_MIN * (i + 1))} · ${esc(meta)}</span></button></li>`; }).join('')}</ol>` : '';
+      return `<li><button type="button" class="qh${S.active === i ? ' on' : ''}" data-show="${i}" aria-pressed="${S.active === i}"><code>${esc(oneLine(e.sql, 70))}</code><span class="qmeta">${clockText(stepMin(i))} · ${esc(meta)}</span></button></li>`; }).join('')}</ol>` : '';
   }
   // Adds a step: a check or a query becomes the one result shown under your SQL; a hint goes to the chat. Queries run
   // from a box (stay = an element in that box) keep the page where it is; checks move it only to show the whole result.
@@ -694,7 +697,7 @@
     const i = push({ t: 'sql', sql }, btn);
     const run = ownRun(sql);
     // The result of this attempt, right under the Run button; no right/wrong on any level.
-    const at = clockText(START_MIN + STEP_MIN * (i + 1));
+    const at = clockText(stepMin(i));
     const verdict = verdictHtml(run, at);
     out.style.minHeight = out.offsetHeight + 'px'; // never shrinks between runs, so a panel scrolled to its end can't jump
     out.innerHTML = verdict;
@@ -890,7 +893,7 @@
       return `<fieldset><legend>${esc(q.prompt)}</legend>${opts}</fieldset>`;
     }).join('');
     box.innerHTML = `<h2 id="reportTitle">Report to Maya</h2>
-      <div class="card">${qs}<div class="row"><button class="btn primary" id="send">Send report</button><span class="small muted" id="sendNote">${rec.reports.length ? 'Reports sent: ' + rec.reports.length : 'Pick one answer for each.'}</span></div></div>`;
+      <div class="card">${qs}<div class="row"><button class="btn primary" id="send">Send report</button><span class="small muted" id="sendNote">${sendNote(rec)}</span></div></div>`;
     const mark = () => box.querySelectorAll('.opt').forEach((l) => l.classList.toggle('on', l.querySelector('input').checked));
     box.querySelectorAll('input[type=radio]').forEach((inp) => { inp.onchange = () => { S.rec.picks[inp.name] = inp.value; save(); mark(); }; });
     box.querySelectorAll('input.numin').forEach((inp) => { inp.oninput = () => { S.rec.picks[inp.dataset.q] = inp.value; save(); }; inp.onkeydown = (e) => { if (e.key === 'Enter') sendReport(); }; });
@@ -899,10 +902,19 @@
     renderReportMarks();
   }
 
+  function sendNote(rec) {
+    const cost = TAI.wrongCost(S.c);
+    return (rec.reports.length ? 'Reports sent: ' + rec.reports.length + (cost ? '.' : '') : 'Pick one answer for each.') +
+      (cost ? ` A wrong report costs ${cost} minutes.` : '');
+  }
+
   function sendReport() {
     const { c, rec } = S;
     const missing = c.questions.filter((q) => !rec.picks[q.id]);
     if (missing.length) { document.getElementById('sendNote').textContent = 'Answer every question first.'; return; }
+    // Not a number: ask again. Nothing is graded, so it costs nothing and tells nothing about the other answers.
+    const unread = c.questions.find((q) => isTyped(q) && isNaN(parseNum(rec.picks[q.id])));
+    if (unread) { rec.lastWrong = { [unread.id]: true }; save(); renderReport(); document.getElementById('ans_' + unread.id).focus(); return; }
     const wrong = {};
     for (const q of c.questions) {
       if (isTyped(q)) { if (!TAI.matchesAnswer(c, parseNum(rec.picks[q.id]))) { wrong[q.id] = true; rec.numWrong = (rec.numWrong || 0) + 1; } continue; }
@@ -910,6 +922,8 @@
     }
     const ok = !Object.keys(wrong).length;
     rec.reports.push(ok); rec.lastWrong = wrong;
+    const cost = TAI.wrongCost(c);
+    if (!ok && cost) { rec.lost = (rec.lost || []).concat([[actions(), cost]]); updateBar(); }
     if (ok) {
       rec.solved = true; rec.solvedOn = today(); rec.solvedAt = clockMin();
       rec.queries = rec.timeline.filter((e) => e.t !== 'hint').length;

@@ -91,6 +91,7 @@ const SETUPS = [
       await p.screenshot({ path: path.join(__dirname, 'shots', `notes-${slug}-dark.png`) });
     } catch (e) { bugs.push('STOPPED: ' + e.message.split('\n')[0]); }
     for (const e of errs) bugs.push('page error: ' + e);
+    if (bugs.length) process.exitCode = 1;
     console.log(`${bugs.length ? 'FAIL' : 'PASS'}  ${label}`); for (const x of bugs) console.log('      - ' + x);
     await b.close();
   }

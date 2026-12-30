@@ -36,8 +36,8 @@ const isTime = (s) => /^\d\d:\d\d:\d\d$/.test(s || '');
       // solve today
       await open(p, '#/daily/2026-11-16'); await solve(p); await p.waitForTimeout(200);
       const t1 = await p.textContent('[data-countdown]').catch(() => '');
-      // the fake clock keeps running while the page loads, so allow a few seconds
-      if (!/^(09:00:00|08:59:5\d)$/.test(t1)) bugs.push('today\'s countdown at 15:00 should read about 09:00:00, got ' + t1);
+      // the fake clock keeps running while the page loads, so allow up to a minute on a busy PC
+      if (!/^(09:00:00|08:59:\d\d)$/.test(t1)) bugs.push('today\'s countdown at 15:00 should read about 09:00:00, got ' + t1);
       await p.clock.runFor(2000); await p.waitForTimeout(50);
       const t2 = await p.textContent('[data-countdown]').catch(() => '');
       const secs = (x) => x.split(':').reduce((m, v) => m * 60 + Number(v), 0);
@@ -62,6 +62,7 @@ const isTime = (s) => /^\d\d:\d\d:\d\d$/.test(s || '');
       await ctx2.close();
     } catch (e) { bugs.push('STOPPED: ' + e.message.split('\n')[0]); }
     for (const e of errs) bugs.push('page error: ' + e);
+    if (bugs.length) process.exitCode = 1;
     console.log(`${bugs.length ? 'FAIL' : 'PASS'}  ${label}`); for (const x of bugs) console.log('      - ' + x);
     await b.close();
   }

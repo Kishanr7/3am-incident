@@ -88,6 +88,8 @@ const SETUPS = [
       await p.fill('#ans_' + numId, 'abc'); await tap('#send'); await sleep(200);
       const why = await p.textContent('#report .why').catch(() => '');
       if (!/I need a number/.test(why)) bugs.push('non-number feedback: ' + why);
+      if (await p.locator('.worked').count()) bugs.push('text that is not a number counted as a wrong report');
+      await p.fill('#ans_' + numId, '13'); await tap('#send'); await sleep(200);
       if (!(await p.locator('.worked').count())) bugs.push('no hint from Byte after 2 wrong numbers');
       const workedText = await p.textContent('.worked').catch(() => '');
       if (await p.evaluate((t) => t.replace(/\s+/g, ' ').includes(window.__tai.state.c.answerQ.sql.replace(/\s+/g, ' ')), workedText)) bugs.push('Byte shows the full answer query');
@@ -151,6 +153,7 @@ const SETUPS = [
       if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) bugs.push('sideways scroll');
     } catch (e) { bugs.push('STOPPED: ' + e.message.split('\n')[0]); }
     for (const e of errs) bugs.push('page error: ' + e);
+    if (bugs.length) process.exitCode = 1;
     console.log(`${bugs.length ? 'FAIL' : 'PASS'}  ${label}   ${notes.join(' | ')}`); for (const x of bugs) console.log('      - ' + x);
     await b.close();
   }

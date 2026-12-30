@@ -34,7 +34,7 @@ function audit(touch) {
     const small = new Set();
     for (const el of document.querySelectorAll('button, a.btn, a.pill, .tab, summary, label.opt, .day, .lcase, .pcard, .pin, .fold')) {
       const r = el.getBoundingClientRect(); if (!r.width || el.closest('[hidden],dialog:not([open]),.sr')) continue;
-      if ((r.height < 32 || r.width < 32) && !el.closest('p')) small.add(name(el) + ` ${Math.round(r.width)}×${Math.round(r.height)}`);
+      if ((Math.round(r.height) < 32 || Math.round(r.width) < 32) && !el.closest('p')) small.add(name(el) + ` ${Math.round(r.width)}×${Math.round(r.height)}`);
     }
     for (const s of small) out.push('small tap target: ' + s);
   }

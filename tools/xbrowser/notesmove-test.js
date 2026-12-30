@@ -38,7 +38,7 @@ const WAIT = 400; // longer than the 220 ms shrink/grow animation
       // – minimizes into the Notes button: nothing of the notes stays on screen
       const open1 = await box(p, '#notes');
       await tap('#notesMin'); await p.waitForTimeout(WAIT);
-      if (!(await p.locator('#notes').isHidden())) bugs.push('– did not minimize the notes into the Notes button');
+      await p.locator('#notes').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => bugs.push('– did not minimize the notes into the Notes button'));
       if (await p.evaluate(() => document.activeElement && document.activeElement.id) !== 'notesBtn') bugs.push('focus did not go back to the Notes button');
       // the Notes button brings them back, same place, same text
       await tap('#notesBtn'); await p.waitForTimeout(WAIT);
@@ -48,7 +48,7 @@ const WAIT = 400; // longer than the 220 ms shrink/grow animation
       if ((await p.inputValue('#notesText')) !== 'kept after minimizing') bugs.push('scratchpad text lost when minimizing');
       // tapping Notes again while open minimizes too; a quick double tap ends open
       await tap('#notesBtn'); await p.waitForTimeout(WAIT);
-      if (!(await p.locator('#notes').isHidden())) bugs.push('Notes button did not minimize open notes');
+      await p.locator('#notes').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => bugs.push('Notes button did not minimize open notes'));
       await tap('#notesBtn'); await p.waitForTimeout(60); await tap('#notesMin'); await p.waitForTimeout(60); await tap('#notesBtn'); await p.waitForTimeout(WAIT);
       if (await p.locator('#notes').isHidden()) bugs.push('open, minimize, open quickly should end open');
       if (wide) {
