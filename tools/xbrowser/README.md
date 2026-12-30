@@ -34,8 +34,8 @@ node progress-test.js http://localhost:8767/site/ # carry links, retry and rollb
 node wrong-report-test.js http://localhost:8767/site/ # a wrong report costs 15 minutes; dailies before the start date, old saves and solved times unchanged; carry links keep the cost; 7 setups with Firefox
 node deadline-test.js http://localhost:8767/site/ # Maya at 08:45 and after 9:00: once each, kept over a reload, never a step, no focus change; 7 setups with Firefox, or name one
 node free-errors-test.js http://localhost:8767/site/ # a query that can't start is free and counted nowhere, one that fails while running costs, no way to test answers for free; earlier dailies, saves and links unchanged; 7 setups with Firefox, or name one
-node keyboard-test.js http://localhost:8767/site/ # focus after a check, a wrong report and the bar's jump; nothing scrolls because of it with a mouse or by touch; 7 setups with Firefox, or name one
-node phone-bar-test.js http://localhost:8767/site/ # Byte's paw in the bottom bar clear in both themes; 5 setups with Firefox, or name one
+node keyboard-test.js http://localhost:8767/site/ # focus after a check, a wrong report and the bar's jumps; nothing scrolls because of it with a mouse or by touch; 7 setups with Firefox, or name one
+node phone-bar-test.js http://localhost:8767/site/ # the first check one tap away, upright and sideways; the bar on one row from 300 px; Byte's paw clear in both themes; wide screens unchanged; 5 setups with Firefox, or name one
 node race-test.js http://localhost:8767/site/ # challenge links with steps: hidden until solved, both investigations side by side, the by-the-book rival, old and edited links, keyboard, reduced motion; 7 setups with Firefox, or name one
 node stats-test.js                                 # visit counts (GoatCounter stubbed, never real), privacy page, 404, CSP from site/_headers, SEO files; 8 setups. Pass a deploy-preview or live URL to test there
 node perf-test.js https://3am.kishanr7.com/  # page speed like Lighthouse mobile (Pixel 7, 4x CPU, slow 4G): FCP, LCP, CLS, KB; first and repeat visit

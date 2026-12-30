@@ -1,7 +1,7 @@
 // The keyboard keeps its place. Usage: node keyboard-test.js [baseUrl] [setup]
 // After a check, or a line in Your queries, the focus stays on it and the next check is still the next one. A wrong
 // report lands on the first wrong answer, on screen, and pressing Enter again never sends the same report twice. The
-// bar's jump takes the focus along. Sent with a click or a tap, nothing scrolls because of the focus, and it never lands
+// bar's jumps take the focus along. Sent with a click or a tap, nothing scrolls because of the focus, and it never lands
 // where Space, the arrow keys or a phone's keyboard would get in the way.
 const assert = require('node:assert/strict');
 const { chromium, webkit, firefox, devices } = require('playwright');
@@ -93,7 +93,7 @@ async function run(browser, options) {
     await answer([w]); await still(() => press('#send'), 'a wrong report on ' + w);
     await answer([w]); await p.focus('#send'); await still(() => p.keyboard.press('Enter'), 'the same by keyboard');
   }
-  await p.evaluate(() => scrollTo(0, 0)); await still(() => press('#toReport'), 'toReport');
+  for (const id of options.viewport.width < 960 ? ['toChecks', 'toReport'] : ['toReport']) { await p.evaluate(() => scrollTo(0, 0)); await still(() => press('#' + id), id); }
   await open('#/practice/1'); await press('#picks .qc >> nth=1');
   assert.equal(await p.evaluate(() => document.activeElement !== document.body && document.activeElement.matches(':focus-visible')), false, 'a focus ring after a click or a tap');
   await open('#/practice/' + medium); await answer(['number']); await press('#send'); await settled();
@@ -102,10 +102,14 @@ async function run(browser, options) {
   assert.deepEqual([await p.inputValue('#ans_number'), (await landed()).reports], ['1', 1], 'a key changed the answer or sent it again');
   if (!touch) assert.notEqual(await p.evaluate(() => scrollY), y0, 'the arrow keys and Space still scroll');
 
-  // 4. The bar's jump: the next Tab is the first answer.
+  // 4. The bar's jumps: the next Tab is the first control of that part.
   await open('#/practice/1');
   await key('#toReport', 'Enter'); await settled(); await p.keyboard.press('Tab');
   assert.equal(await p.evaluate(() => document.activeElement.name), 'cause');
+  if (options.viewport.width < 960) {
+    await key('#toChecks', 'Enter'); await settled(); await p.keyboard.press('Tab');
+    assert.equal(await at(), ids[0]);
+  }
   assert.deepEqual(errs, []);
   await ctx.close();
 }

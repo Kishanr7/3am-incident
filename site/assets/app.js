@@ -466,6 +466,7 @@
         <span class="pill clock" id="clock"></span><span class="pill" id="qn"></span>
         <button class="btn sp" id="notesBtn" aria-expanded="false" aria-controls="notes" aria-label="Case notes">📝<span class="lbl"> Notes</span><span class="nbadge" id="notesN" hidden></span></button>
         <button class="btn" id="hintBtn" aria-label="Ask Byte for a hint (costs 5 minutes)">${PAW}<span class="lbl"> Byte</span></button>
+        <a class="btn" href="#investigate" id="toChecks">Checks</a>
         <a class="btn primary" href="#report" id="toReport">Report</a>
       </div></div>
       <aside class="notes" id="notes" hidden aria-labelledby="notesTitle">
@@ -768,11 +769,12 @@
   function updateBar() {
     sayDeadline();
     const m = clockMin(); const el = document.getElementById('clock');
-    el.textContent = '🕗 ' + clockText(m); el.classList.toggle('late', m > MEETING_MIN);
+    el.innerHTML = '<span class="ci">🕗 </span>' + clockText(m); el.classList.toggle('late', m > MEETING_MIN);
     el.setAttribute('aria-label', 'Time ' + clockText(m) + (m > MEETING_MIN ? ', late for the 9:00 meeting' : ', meeting at 9:00'));
     const q = S.rec.timeline.filter((e) => e.t !== 'hint').length;
     const qn = document.getElementById('qn'); qn.innerHTML = `<span aria-hidden="true" class="qi">🔎 </span>${q}<span class="lbl">${q === 1 ? ' query' : ' queries'}</span>`;
     qn.setAttribute('aria-label', q + (q === 1 ? ' query' : ' queries'));
+    document.querySelector('.cbar').classList.toggle('fresh', !q && !S.rec.solved); // phones: Checks is the filled button until the first step
   }
 
 
@@ -983,13 +985,13 @@
     const ok = !Object.keys(wrong).length;
     rec.reports.push(ok); rec.lastWrong = wrong;
     const cost = TAI.wrongCost(c);
-    if (!ok && cost) { rec.lost = (rec.lost || []).concat([[actions(), cost]]); updateBar(); }
+    if (!ok && cost) rec.lost = (rec.lost || []).concat([[actions(), cost]]);
     if (ok) {
       rec.solved = true; rec.solvedOn = today(); rec.solvedAt = clockMin();
       rec.queries = rec.timeline.filter((e) => e.t !== 'hint').length;
       if (window.taiCount) taiCount('solved-' + (S.daily ? 'daily' : 'practice') + '-' + (c.level || 'classic'));
     }
-    save(); renderReport();
+    save(); renderReport(); updateBar();
     // Show the report from its top, or from the first wrong question when that one would be off the screen.
     const box = document.getElementById('report'), bad = box.querySelector('.opt.wrong input, .numin.wrong'), q = bad && bad.closest('fieldset');
     const fits = !q || q.getBoundingClientRect().bottom - box.getBoundingClientRect().top <= innerHeight - document.querySelector('.bar').offsetHeight;
