@@ -12,6 +12,7 @@
   const MOON = icon('M21 14a9 9 0 0 1-11-11A9.5 9.5 0 1 0 21 14ZM17 1l.8 3.2L21 5l-3.2.8L17 9l-.8-3.2L13 5l3.2-.8Z');
   const ARROW = icon('M4 12h16m-7-7 7 7-7 7');
   const LOCK = icon('M6 10h12a1 1 0 0 1 1 1v9H5v-9a1 1 0 0 1 1-1ZM8 10V7a4 4 0 0 1 8 0v3m-4 4v2');
+  const PAW = icon('M12 11.4c2.7 0 5.2 2.5 5.2 5 0 1.8-1.3 2.7-2.8 2.7-1 0-1.5-.4-2.4-.4s-1.4.4-2.4.4c-1.5 0-2.8-.9-2.8-2.7 0-2.5 2.5-5 5.2-5ZM3 10.7a1.6 2.1 0 1 0 3.2 0 1.6 2.1 0 1 0-3.2 0ZM7.2 6a1.7 2.3 0 1 0 3.4 0 1.7 2.3 0 1 0-3.4 0ZM13.4 6a1.7 2.3 0 1 0 3.4 0 1.7 2.3 0 1 0-3.4 0ZM17.8 10.7a1.6 2.1 0 1 0 3.2 0 1.6 2.1 0 1 0-3.2 0Z');
   const signal = (level) => `<svg class="symbol signal" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path opacity=".28" d="M4 19v-5M11 19V9M18 19V4"/><path d="M4 19v-5${level !== 'easy' ? 'M11 19V9' : ''}${level === 'hard' ? 'M18 19V4' : ''}"/></svg>`;
   const START_MIN = 15, STEP_MIN = 5, MEETING_MIN = 60, DUE_MIN = 45; // 08:15 start, 5 minutes per action, meeting at 09:00, Maya's reminder at 08:45
 
@@ -464,7 +465,7 @@
       <div class="bar cbar"><div class="wrap">
         <span class="pill clock" id="clock"></span><span class="pill" id="qn"></span>
         <button class="btn sp" id="notesBtn" aria-expanded="false" aria-controls="notes" aria-label="Case notes">📝<span class="lbl"> Notes</span><span class="nbadge" id="notesN" hidden></span></button>
-        <button class="btn" id="hintBtn" aria-label="Ask Byte for a hint (costs 5 minutes)">🐾<span class="lbl"> Byte</span></button>
+        <button class="btn" id="hintBtn" aria-label="Ask Byte for a hint (costs 5 minutes)">${PAW}<span class="lbl"> Byte</span></button>
         <a class="btn primary" href="#report" id="toReport">Report</a>
       </div></div>
       <aside class="notes" id="notes" hidden aria-labelledby="notesTitle">

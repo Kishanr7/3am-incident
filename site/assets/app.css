@@ -593,6 +593,7 @@ table.dlt code{font-family:var(--mono);font-size:.76rem;overflow-wrap:anywhere}
 /* The SQL console: in the middle column on wide screens (as in Case #1), under the checks on phones */
 .console{margin:10px 0 12px}
 .console .own>summary{font-weight:700}
+#hintBtn .symbol{color:var(--paw);fill:currentColor;stroke-width:.8}
 /* Phones up to 440 px: the bottom bar stays on one row (query count and Byte as icons; the labels stay for screen readers) */
 #qn .qi{display:none}
 @media (max-width:440px){#qn .lbl,#hintBtn .lbl,#notesBtn .lbl{display:none}#qn .qi{display:inline}.bar .wrap{gap:6px}}
