@@ -708,6 +708,9 @@
   }
   function hint() {
     const next = S.c.chain.find((id) => !ran(id));
+    // Asking again before running that check gets the same hint, so it costs nothing.
+    const same = S.rec.timeline.findIndex((e) => e.t === 'hint' && (e.id || null) === (next || null));
+    if (same >= 0) { showInChat(document.getElementById('e' + same)); toast('Byte hasn’t moved. Same hint, no time lost.'); return; }
     push({ t: 'hint', id: next || null }); renderPicks();
   }
   // Maya speaks up when the clock first reaches 08:45, and again once 9:00 has passed. Worked out from the saved steps,

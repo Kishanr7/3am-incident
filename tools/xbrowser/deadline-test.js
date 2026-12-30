@@ -56,6 +56,9 @@ async function run(browser, options) {
   const phone = options.viewport.width < 1100;
   assert.equal(await p.locator('#dueNote').isVisible(), phone, 'the reminder waits by Send where the channel is off screen');
   if (phone) assert.equal(await p.textContent('#dueNote'), 'Maya: ' + UP_TO);
+  // Asking Byte again before running that check: the same hint, free, not a step.
+  await tap('#hintBtn');
+  assert.equal(await clock(p), '08:45'); assert.deepEqual(await said(p), chat);
   await p.reload(); await p.waitForSelector('#send', { state: 'attached' });
   assert.deepEqual(await said(p), chat, 'a reload repeats and loses nothing');
 

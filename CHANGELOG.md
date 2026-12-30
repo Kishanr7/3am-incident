@@ -15,6 +15,7 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 - Without a friend's link, the second lane is "By the book": every key check, then one query of your own if the case asks for one. Close a case without running a check and it tells you what the checks would have shown.
 - Maya writes in the incident channel when the clock first reaches 08:45, and again once 9:00 has passed. Below 1100 px the reminder also waits by the Send button. It costs no time and isn't a step.
 - Byte's hints and Maya's reminders are announced to screen readers.
+- Asking Byte again before following the hint repeats it for free. It used to cost another 5 minutes for the same words.
 - Older links still work and show the time and query count as before. The replay respects reduced-motion settings.
 - The offline cache is now `tai-v56`.
 
