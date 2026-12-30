@@ -13,7 +13,7 @@
   const ARROW = icon('M4 12h16m-7-7 7 7-7 7');
   const LOCK = icon('M6 10h12a1 1 0 0 1 1 1v9H5v-9a1 1 0 0 1 1-1ZM8 10V7a4 4 0 0 1 8 0v3m-4 4v2');
   const signal = (level) => `<svg class="symbol signal" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path opacity=".28" d="M4 19v-5M11 19V9M18 19V4"/><path d="M4 19v-5${level !== 'easy' ? 'M11 19V9' : ''}${level === 'hard' ? 'M18 19V4' : ''}"/></svg>`;
-  const START_MIN = 15, STEP_MIN = 5, MEETING_MIN = 60; // 08:15 start, 5 minutes per action, meeting at 09:00
+  const START_MIN = 15, STEP_MIN = 5, MEETING_MIN = 60, DUE_MIN = 45; // 08:15 start, 5 minutes per action, meeting at 09:00, Maya's reminder at 08:45
 
   // Light/dark: follows the device until the player picks one; the choice is remembered on this device.
   function isDark() { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; }
@@ -432,8 +432,8 @@
         <div class="case-head"><span class="kicker">${esc(S.label)}${S.daily ? ' · ' + U.fmtDay(c.date) : ''}</span><h1>${esc(caseTitle(c))}</h1></div>
         ${S.vs ? `<p class="scene small vs">🏁 A friend closed this case by <b>${clockText(S.vs.at)}</b> with ${S.vs.n} ${S.vs.n === 1 ? 'query' : 'queries'}. Can you beat that?${friendRun() ? ' Close it to see both investigations side by side.' : ''}</p>` : ''}
         </div>
-        <details class="brief" id="brief" ${rec.timeline.length ? '' : 'open'}><summary><b>Your job before 9:00</b><span class="bsum"> · ${c.questions.length} questions${c.level ? ' · ' + LEVEL_NAME[c.level] : ''} · tap to see them</span></summary><ol>${c.questions.map((q) => `<li>${esc(JOB_LINE[q.id] || q.prompt)}</li>`).join('')}</ol>${flowHtml(c)}<p class="small muted">Answer ${c.questions.length === 2 ? 'both' : 'all ' + c.questions.length} in the <b>Report</b>. Each check you run costs 5 minutes.</p>${c.hardNote ? `<p class="lvlnote"><b>${esc(c.hardNote)}</b></p>` : ''}</details>
-        <aside class="chatcol" aria-labelledby="chatTitle"><h2 class="ptitle" id="chatTitle">#incident · ${esc(c.co.name)}</h2><div class="chat" id="chat">${intro}</div></aside>
+        <details class="brief" id="brief" ${rec.timeline.length ? '' : 'open'}><summary><b>Your job before 9:00</b><span class="bsum"> · ${c.questions.length} questions${c.level ? ' · ' + LEVEL_NAME[c.level] : ''} · tap to see them</span></summary><ol>${c.questions.map((q) => `<li>${esc(JOB_LINE[q.id] || q.prompt)}</li>`).join('')}</ol>${flowHtml(c)}<p class="small muted">Answer ${c.questions.length === 2 ? 'both' : 'all ' + c.questions.length} in the <b>Report</b>. Each check you run costs 5 minutes${TAI.wrongCost(c) ? `, a wrong report ${TAI.wrongCost(c)}` : ''}.</p>${c.hardNote ? `<p class="lvlnote"><b>${esc(c.hardNote)}</b></p>` : ''}</details>
+        <aside class="chatcol" aria-labelledby="chatTitle"><h2 class="ptitle" id="chatTitle">#incident · ${esc(c.co.name)}</h2><div class="chat" id="chat" aria-live="polite">${intro}</div></aside>
         <section class="main viewer" id="viewer" aria-label="Your SQL and the result">
           <div class="console">
             <details class="card own" open>
@@ -484,7 +484,8 @@
       setActive(i);
       document.getElementById('e' + i).focus({ preventScroll: true });
     });
-    document.getElementById('chat').insertAdjacentHTML('beforeend', rec.timeline.map((e, i) => (e.t === 'hint' ? entryHtml(e, i) : '')).join(''));
+    const due = deadlineLines(), dueAt = (i) => due.filter((d) => d.at === i).map(deadlineHtml).join('');
+    document.getElementById('chat').insertAdjacentHTML('beforeend', dueAt(-1) + rec.timeline.map((e, i) => (e.t === 'hint' ? entryHtml(e, i) : '') + dueAt(i)).join(''));
     let last = null; rec.timeline.forEach((e, i) => { if (e.t !== 'hint' && cardOk(e)) last = i; });
     setActive(last);
     renderPicks(); renderReport(); updateBar(); updateNotesBtn();
@@ -709,7 +710,42 @@
     const next = S.c.chain.find((id) => !ran(id));
     push({ t: 'hint', id: next || null }); renderPicks();
   }
+  // Maya speaks up when the clock first reaches 08:45, and again once 9:00 has passed. Worked out from the saved steps,
+  // never stored, so a reload can't repeat or lose a line. at = the step it follows.
+  const LATE_LINE = 'The meeting has started without the number. I still need it, so take the time to get it right.';
+  function dueLine(t) {
+    const cost = TAI.wrongCost(S.c);
+    return `It’s ${clockText(t)}` + (cost ? `. A wrong report now would ${t + cost > MEETING_MIN ? 'make us late for the 9:00 meeting' : 'take us right up to the 9:00 meeting'}. Be sure before you send it.`
+      : ', and I’m in the meeting at 9:00. Send me what you have as soon as you’re sure.');
+  }
+  function deadlineLines() {
+    const out = []; let t = START_MIN;
+    const tick = (min, at) => {
+      const was = t; t += min;
+      if (was < DUE_MIN && t >= DUE_MIN) out.push({ id: 'due', at, t, text: dueLine(t) });
+      if (was <= MEETING_MIN && t > MEETING_MIN) out.push({ id: 'late', at, t, text: LATE_LINE });
+    };
+    const steps = S.rec.timeline.filter((e) => !e.after);
+    for (let i = 0; i <= steps.length; i++) {
+      for (const [at, min] of S.rec.lost || []) if (at === i) tick(min, i - 1);
+      if (i < steps.length) tick(STEP_MIN, i);
+    }
+    return out;
+  }
+  const deadlineHtml = (d) => `<div class="msg" id="maya-${d.id}">${av('maya')}<div class="bubble"><span class="name">${esc(CAST.maya.name)} · ${clockText(d.t)}</span>${d.text}</div></div>`;
+  function sayDeadline() {
+    if (S.rec.solved) return;
+    const chat = document.getElementById('chat');
+    for (const d of deadlineLines()) if (!document.getElementById('maya-' + d.id)) {
+      chat.insertAdjacentHTML('beforeend', deadlineHtml(d));
+      const col = chat.closest('.chatcol'); if (getComputedStyle(col).position === 'sticky') col.scrollTop = col.scrollHeight;
+    }
+    // Phones: the channel is far above, so a reminder also waits by the Send button, true for the clock right now.
+    const m = clockMin(), note = document.getElementById('dueNote');
+    if (note) note.textContent = m < DUE_MIN ? '' : 'Maya: ' + (m > MEETING_MIN ? LATE_LINE : dueLine(m));
+  }
   function updateBar() {
+    sayDeadline();
     const m = clockMin(); const el = document.getElementById('clock');
     el.textContent = '🕗 ' + clockText(m); el.classList.toggle('late', m > MEETING_MIN);
     el.setAttribute('aria-label', 'Time ' + clockText(m) + (m > MEETING_MIN ? ', late for the 9:00 meeting' : ', meeting at 9:00'));
@@ -894,11 +930,11 @@
       return `<fieldset><legend>${esc(q.prompt)}</legend>${opts}</fieldset>`;
     }).join('');
     box.innerHTML = `<h2 id="reportTitle">Report to Maya</h2>
-      <div class="card">${qs}<div class="row"><button class="btn primary" id="send">Send report</button><span class="small muted" id="sendNote">${sendNote(rec)}</span></div></div>`;
+      <div class="card">${qs}<p class="small duenote" id="dueNote"></p><div class="row"><button class="btn primary" id="send">Send report</button><span class="small muted" id="sendNote">${sendNote(rec)}</span></div></div>`;
     const mark = () => box.querySelectorAll('.opt').forEach((l) => l.classList.toggle('on', l.querySelector('input').checked));
     box.querySelectorAll('input[type=radio]').forEach((inp) => { inp.onchange = () => { S.rec.picks[inp.name] = inp.value; save(); mark(); }; });
     box.querySelectorAll('input.numin').forEach((inp) => { inp.oninput = () => { S.rec.picks[inp.dataset.q] = inp.value; save(); }; inp.onkeydown = (e) => { if (e.key === 'Enter') sendReport(); }; });
-    mark();
+    mark(); sayDeadline();
     document.getElementById('send').onclick = sendReport;
     renderReportMarks();
   }

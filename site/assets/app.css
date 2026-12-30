@@ -699,3 +699,7 @@ details.brief[open] .bsum{display:none}
   .track .fin{animation-name:flag-in}
 }
 @media (prefers-reduced-motion:reduce){#replay{display:none}}
+/* Maya's reminder by the Send button: only where the channel is not on screen */
+.duenote{margin:4px 0 10px;font-weight:700}
+.duenote:empty{display:none}
+@media (min-width:1100px){.duenote{display:none}}
