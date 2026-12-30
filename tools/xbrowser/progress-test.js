@@ -126,6 +126,12 @@ async function check(browser, options) {
   const total = await a.evaluate(() => ['easy', 'medium', 'hard'].flatMap(TAI.levelCases).length);
   assert.equal(total, 122);
   assert.match(await a.innerText('#practice + p'), new RegExp('^' + total + ' more cases'));
+  // The line says what each level's own hint says, on an easy, a medium and a hard day.
+  for (const [iso, hint, said] of [['2026-12-01', /write one short query/, /one short query on easy and medium/], ['2026-12-02', /write one short query/, /one short query on easy and medium/], ['2026-12-04', /write your own SQL/, /more of your own SQL on hard/]]) {
+    await a.clock.setFixedTime(new Date(iso + 'T06:00:00Z')); await a.reload(); await a.waitForSelector('#howBtn');
+    assert.match(await a.innerText('.hero .lvl'), hint); assert.match(await a.innerText('#practice + p'), said);
+  }
+  await a.clock.setFixedTime(new Date(day + 'T06:00:00Z')); await a.reload(); await a.waitForSelector('#howBtn');
 
   // Start with a real legacy save, including a retired practice case.
   await a.evaluate(() => {

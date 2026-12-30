@@ -12,6 +12,7 @@
   const MOON = icon('M21 14a9 9 0 0 1-11-11A9.5 9.5 0 1 0 21 14ZM17 1l.8 3.2L21 5l-3.2.8L17 9l-.8-3.2L13 5l3.2-.8Z');
   const ARROW = icon('M4 12h16m-7-7 7 7-7 7');
   const LOCK = icon('M6 10h12a1 1 0 0 1 1 1v9H5v-9a1 1 0 0 1 1-1ZM8 10V7a4 4 0 0 1 8 0v3m-4 4v2');
+  const PAW = icon('M12 11.4c2.7 0 5.2 2.5 5.2 5 0 1.8-1.3 2.7-2.8 2.7-1 0-1.5-.4-2.4-.4s-1.4.4-2.4.4c-1.5 0-2.8-.9-2.8-2.7 0-2.5 2.5-5 5.2-5ZM3 10.7a1.6 2.1 0 1 0 3.2 0 1.6 2.1 0 1 0-3.2 0ZM7.2 6a1.7 2.3 0 1 0 3.4 0 1.7 2.3 0 1 0-3.4 0ZM13.4 6a1.7 2.3 0 1 0 3.4 0 1.7 2.3 0 1 0-3.4 0ZM17.8 10.7a1.6 2.1 0 1 0 3.2 0 1.6 2.1 0 1 0-3.2 0Z');
   const signal = (level) => `<svg class="symbol signal" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path opacity=".28" d="M4 19v-5M11 19V9M18 19V4"/><path d="M4 19v-5${level !== 'easy' ? 'M11 19V9' : ''}${level === 'hard' ? 'M18 19V4' : ''}"/></svg>`;
   const START_MIN = 15, STEP_MIN = 5, MEETING_MIN = 60, DUE_MIN = 45; // 08:15 start, 5 minutes per action, meeting at 09:00, Maya's reminder at 08:45
 
@@ -226,7 +227,7 @@
 
           <div class="hside">
             <h2 id="practice">Practice cases</h2>
-            <p class="small muted">${st.practiceTotal} more cases. Hard ones make you write a little SQL.</p>
+            <p class="small muted">${st.practiceTotal} more cases. You write one short query on easy and medium, and more of your own SQL on hard.</p>
             <div class="tabs" role="group" aria-label="Difficulty">${['easy', 'medium', 'hard'].map((l) => `<button class="tab" data-l="${l}" aria-expanded="false" aria-controls="lib">
               <span class="difficulty">${signal(l)}${LEVEL_NAME[l]}</span>
               <span class="muted">${done[l]}/${TAI.levelCases(l).length}</span>${icon('m6 9 6 6 6-6')}
@@ -443,7 +444,7 @@
               ${dialectHtml()}</div>
               <label class="sr" for="ownSql">Your SQL</label>
               <textarea id="ownSql" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="SELECT * FROM ${c.tables[0].name} LIMIT 5;"></textarea>
-              <div class="row" style="margin-top:8px"><button class="btn" id="runOwn">Run (Ctrl+Enter)</button><span class="small muted">SQLite. Counts as one query.</span></div>
+              <div class="row" style="margin-top:8px"><button class="btn" id="runOwn">Run (Ctrl+Enter)</button><span class="small muted">${TAI.freeErrors(c) ? 'One query. Errors before it runs are free.' : 'SQLite. Counts as one query.'}</span></div>
               <div class="ownout" id="ownOut" role="status" aria-live="polite"></div>
             </details>
           </div>
@@ -464,7 +465,8 @@
       <div class="bar cbar"><div class="wrap">
         <span class="pill clock" id="clock"></span><span class="pill" id="qn"></span>
         <button class="btn sp" id="notesBtn" aria-expanded="false" aria-controls="notes" aria-label="Case notes">📝<span class="lbl"> Notes</span><span class="nbadge" id="notesN" hidden></span></button>
-        <button class="btn" id="hintBtn" aria-label="Ask Byte for a hint (costs 5 minutes)">🐾<span class="lbl"> Byte</span></button>
+        <button class="btn" id="hintBtn" aria-label="Ask Byte for a hint (costs 5 minutes)">${PAW}<span class="lbl"> Byte</span></button>
+        <a class="btn" href="#investigate" id="toChecks">Checks</a>
         <a class="btn primary" href="#report" id="toReport">Report</a>
       </div></div>
       <aside class="notes" id="notes" hidden aria-labelledby="notesTitle">
@@ -492,7 +494,7 @@
     document.getElementById('runOwn').onclick = runOwn;
     document.getElementById('ownSql').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runOwn(); } });
     document.getElementById('hintBtn').onclick = hint;
-    document.getElementById('toReport').onclick = (e) => { e.preventDefault(); document.getElementById('report').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    document.querySelectorAll('.cbar a').forEach((a) => { a.onclick = (e) => { e.preventDefault(); jump(a.hash.slice(1)); }; });
     window.scrollTo(0, 0);
   }
 
@@ -583,8 +585,9 @@
         if (resultKey(savedRun(p)) === key) { tips.push(`Same result as your query at ${clockText(stepMin(j))}, so this change made no difference.`); break; }
       }
     }
-    return tips.length ? `<div class="tips">${tips.map((t) => `<p>${t}</p>`).join('')}</div>` : '';
+    return tipsHtml(tips);
   }
+  const tipsHtml = (tips) => (tips.length ? `<div class="tips">${tips.map((t) => `<p>${t}</p>`).join('')}</div>` : '');
 
   // One run of your SQL shows its result only, on every level. Whether the number is right is
   // judged in the Report (and by the bonus query once solved), never under Run (Kishan, v1.14.0).
@@ -596,14 +599,20 @@
   function ran(id) { return S.rec.timeline.some((e) => e.t === 'card' && e.id === id); }
   function pawTarget() { const h = S.rec.timeline.filter((e) => e.t === 'hint' && e.id); const last = h[h.length - 1]; return last && !ran(last.id) ? last.id : null; }
 
+  // Redraw a list and leave the keyboard where it was: the item that had the focus gets it back, and nothing scrolls.
+  function redraw(box, html, key) {
+    const at = box.contains(document.activeElement) && document.activeElement.getAttribute(key);
+    box.innerHTML = html;
+    const again = at && box.querySelector(`[${key}="${at}"]`); if (again) again.focus({ preventScroll: true });
+  }
   function renderPicks() {
     const paw = pawTarget();
     const feed = document.getElementById('feed'); if (feed && feed.parentNode.id === 'picks') feedHome(feed); // rebuilt below
-    document.getElementById('picks').innerHTML = S.c.cards.map((card) => {
+    redraw(document.getElementById('picks'), S.c.cards.map((card) => {
       const done = ran(card.id);
       const showing = done && S.active != null && (S.rec.timeline[S.active] || {}).id === card.id && S.rec.timeline[S.active].t === 'card';
       return `<button class="qc ${done ? 'done' : ''} ${showing ? 'showing' : ''} ${paw === card.id ? 'paw' : ''}" data-id="${card.id}" ${done ? `aria-pressed="${showing}" title="Checked: tap to show it again (free)"` : ''}><span class="kind">${esc(card.kind)}</span><span class="t">${esc(card.title)}</span></button>`;
-    }).join('');
+    }).join(''), 'data-id');
     document.querySelectorAll('.qc').forEach((b) => { b.onclick = () => runCard(b.dataset.id); });
     placeFeed();
   }
@@ -644,8 +653,8 @@
     const box = document.getElementById('qhist'); if (!box) return;
     const qs = S.rec.timeline.map((e, i) => ({ e, i })).filter((x) => x.e.t === 'sql');
     box.hidden = !qs.length;
-    box.innerHTML = qs.length ? `<h3>Your queries (${qs.length})</h3><ol>${qs.map(({ e, i }) => { const run = savedRun(e); const meta = !run ? 'saved' : run.err ? 'error' : run.list.map((r) => r.total + (r.total === 1 ? ' row' : ' rows')).join(', ') || 'no result';
-      return `<li><button type="button" class="qh${S.active === i ? ' on' : ''}" data-show="${i}" aria-pressed="${S.active === i}"><code>${esc(oneLine(e.sql, 70))}</code><span class="qmeta">${clockText(stepMin(i))} · ${esc(meta)}</span></button></li>`; }).join('')}</ol>` : '';
+    redraw(box, qs.length ? `<h3>Your queries (${qs.length})</h3><ol>${qs.map(({ e, i }) => { const run = savedRun(e); const meta = !run ? 'saved' : run.err ? 'error' : run.list.map((r) => r.total + (r.total === 1 ? ' row' : ' rows')).join(', ') || 'no result';
+      return `<li><button type="button" class="qh${S.active === i ? ' on' : ''}" data-show="${i}" aria-pressed="${S.active === i}"><code>${esc(oneLine(e.sql, 70))}</code><span class="qmeta">${clockText(stepMin(i))} · ${esc(meta)}</span></button></li>`; }).join('')}</ol>` : '', 'data-show');
   }
   // Adds a step: a check or a query becomes the one result shown under your SQL; a hint goes to the chat. Queries run
   // from a box (stay = an element in that box) keep the page where it is; checks move it only to show the whole result.
@@ -696,15 +705,19 @@
     const ta = document.getElementById('ownSql'); const sql = ta.value.trim();
     if (!sql) { ta.focus(); return; }
     const out = document.getElementById('ownOut'), btn = document.getElementById('runOwn'), y0 = btn.getBoundingClientRect().top;
-    const i = push({ t: 'sql', sql }, btn);
-    const run = ownRun(sql);
     // The result of this attempt, right under the Run button; no right/wrong on any level.
-    const at = clockText(stepMin(i));
-    const verdict = verdictHtml(run, at);
-    out.style.minHeight = out.offsetHeight + 'px'; // never shrinks between runs, so a panel scrolled to its end can't jump
+    const free = TAI.freeErrors(S.c), err = free && TAI.cantStart(S.db, sql);
+    let verdict;
+    if (err) { // no step. The tips come from the wording alone: a tip about the data would be a free look at it
+      verdict = verdictHtml({ err, list: [] }) + '<p class="small muted">It never ran, so it cost no time.</p>' + tipsHtml(dialectTips(sql));
+    } else {
+      const i = push({ t: 'sql', sql }, btn), run = ownRun(sql);
+      verdict = verdictHtml(run, clockText(stepMin(i))) + (free && run.err ? '<p class="small muted">It failed after it started, so it counts as a query.</p>' : '');
+    }
+    out.style.minHeight = out.querySelector('.bad') ? '' : out.offsetHeight + 'px'; // only shrinks after an error, so a panel scrolled to its end can't jump
     out.innerHTML = verdict;
     keepAt(btn, y0);
-    if (checkStar(sql) && S.rec.solved) { const rp = document.getElementById('report'), y1 = rp.getBoundingClientRect().top; rp.style.minHeight = rp.offsetHeight + 'px'; renderReport(); keepAt(document.getElementById('report'), y1); }
+    if (!err && checkStar(sql) && S.rec.solved) { const rp = document.getElementById('report'), y1 = rp.getBoundingClientRect().top; rp.style.minHeight = rp.offsetHeight + 'px'; renderReport(); keepAt(document.getElementById('report'), y1); }
   }
   function hint() {
     const next = S.c.chain.find((id) => !ran(id));
@@ -747,14 +760,21 @@
     const m = clockMin(), note = document.getElementById('dueNote');
     if (note) note.textContent = m < DUE_MIN ? '' : 'Maya: ' + (m > MEETING_MIN ? LATE_LINE : dueLine(m));
   }
+  // The bar's jumps take the keyboard along: the next Tab is the first control of that part.
+  function jump(id) {
+    const box = document.getElementById(id), h = box.querySelector('h2');
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    h.tabIndex = -1; h.focus({ preventScroll: true });
+  }
   function updateBar() {
     sayDeadline();
     const m = clockMin(); const el = document.getElementById('clock');
-    el.textContent = '🕗 ' + clockText(m); el.classList.toggle('late', m > MEETING_MIN);
+    el.innerHTML = '<span class="ci">🕗 </span>' + clockText(m); el.classList.toggle('late', m > MEETING_MIN);
     el.setAttribute('aria-label', 'Time ' + clockText(m) + (m > MEETING_MIN ? ', late for the 9:00 meeting' : ', meeting at 9:00'));
     const q = S.rec.timeline.filter((e) => e.t !== 'hint').length;
     const qn = document.getElementById('qn'); qn.innerHTML = `<span aria-hidden="true" class="qi">🔎 </span>${q}<span class="lbl">${q === 1 ? ' query' : ' queries'}</span>`;
     qn.setAttribute('aria-label', q + (q === 1 ? ' query' : ' queries'));
+    document.querySelector('.cbar').classList.toggle('fresh', !q && !S.rec.solved); // phones: Checks is the filled button until the first step
   }
 
 
@@ -936,7 +956,9 @@
       <div class="card">${qs}<p class="small duenote" id="dueNote"></p><div class="row"><button class="btn primary" id="send">Send report</button><span class="small muted" id="sendNote">${sendNote(rec)}</span></div></div>`;
     const mark = () => box.querySelectorAll('.opt').forEach((l) => l.classList.toggle('on', l.querySelector('input').checked));
     box.querySelectorAll('input[type=radio]').forEach((inp) => { inp.onchange = () => { S.rec.picks[inp.name] = inp.value; save(); mark(); }; });
-    box.querySelectorAll('input.numin').forEach((inp) => { inp.oninput = () => { S.rec.picks[inp.dataset.q] = inp.value; save(); }; inp.onkeydown = (e) => { if (e.key === 'Enter') sendReport(); }; });
+    box.querySelectorAll('input.numin').forEach((inp) => { inp.oninput = () => { S.rec.picks[inp.dataset.q] = inp.value; save(); };
+      // The focus stays here after a wrong number, so a second Enter on that same number is a slip, not another report.
+      inp.onkeydown = (e) => { if (e.key === 'Enter' && !(inp.classList.contains('wrong') && inp.value === inp.defaultValue)) sendReport(e); }; });
     mark(); sayDeadline();
     document.getElementById('send').onclick = sendReport;
     renderReportMarks();
@@ -948,7 +970,7 @@
       (cost ? ` A wrong report costs ${cost} minutes.` : '');
   }
 
-  function sendReport() {
+  function sendReport(e) {
     const { c, rec } = S;
     const missing = c.questions.filter((q) => !rec.picks[q.id]);
     if (missing.length) { document.getElementById('sendNote').textContent = 'Answer every question first.'; return; }
@@ -963,16 +985,24 @@
     const ok = !Object.keys(wrong).length;
     rec.reports.push(ok); rec.lastWrong = wrong;
     const cost = TAI.wrongCost(c);
-    if (!ok && cost) { rec.lost = (rec.lost || []).concat([[actions(), cost]]); updateBar(); }
+    if (!ok && cost) rec.lost = (rec.lost || []).concat([[actions(), cost]]);
     if (ok) {
       rec.solved = true; rec.solvedOn = today(); rec.solvedAt = clockMin();
       rec.queries = rec.timeline.filter((e) => e.t !== 'hint').length;
       if (window.taiCount) taiCount('solved-' + (S.daily ? 'daily' : 'practice') + '-' + (c.level || 'classic'));
     }
-    save(); renderReport();
-    const box = document.getElementById('report');
-    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (!ok) toast('Maya: “That doesn’t add up. Try again.”');
+    save(); renderReport(); updateBar();
+    // Show the report from its top, or from the first wrong question when that one would be off the screen.
+    const box = document.getElementById('report'), bad = box.querySelector('.opt.wrong input, .numin.wrong'), q = bad && bad.closest('fieldset');
+    const fits = !q || q.getBoundingClientRect().bottom - box.getBoundingClientRect().top <= innerHeight - document.querySelector('.bar').offsetHeight;
+    (fits ? box : q).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (ok) return;
+    // Sent with the keyboard, go on at the first wrong answer. Sent with a tap or a click, at the question around it: there
+    // the arrow keys and Space still scroll, and a phone doesn't open its keyboard over Maya's reply. Never at Send: a
+    // second Enter would send the same report again.
+    q.tabIndex = -1;
+    (e.detail || (touchDevice() && bad.matches('.numin')) ? q : bad).focus({ preventScroll: true });
+    toast('Maya: “That doesn’t add up. Try again.”');
   }
 
   const hasTime = (rec) => !rec.imported && Number.isFinite(rec.solvedAt);

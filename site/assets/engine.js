@@ -194,6 +194,10 @@
   TAI.WRONG_FROM = '2027-01-04';
   TAI.WRONG_MIN = 15;
   TAI.wrongCost = (c) => (c.practice || c.date >= TAI.WRONG_FROM ? TAI.WRONG_MIN : 0);
+  /* From FREE_ERRORS_FROM a query that can't start (a typo, an unknown table or column, a statement SQLite refuses) costs
+     no time and is counted nowhere. Practice cases follow it at once; earlier dailies still charge it. */
+  TAI.FREE_ERRORS_FROM = '2027-01-11';
+  TAI.freeErrors = (c) => !!c.practice || c.date >= TAI.FREE_ERRORS_FROM;
   const NEWEST = 3;
   const fixCards = (c) => { const fix = NO_ANSWER_SQL[c.tpl.id] || {}; c.cards = c.cards.map((x) => (fix[x.id] ? Object.assign({}, x, { sql: fix[x.id](c.D), title: x.title.replace(/^Raw orders vs the dashboard/, 'Raw order count vs the dashboard') }) : x)); };
   function applyLevel(c, level, gen) {
@@ -295,7 +299,17 @@
     }
     return out;
   }
-  TAI.buildDb = buildDb; TAI.query = query; TAI.queryAll = queryAll;
+  /* Why a player's query can't start, or null when it can. Every statement is prepared and none is run, so the answer says
+     nothing about the data. An error after the first statement has started is not reported here, and must cost time: a
+     query built to fail on a wrong guess would otherwise test answers for free. */
+  const READS = /^(?:[\s;]|--[^\n]*(?:\n|$)|\/\*(?:[^*]|\*(?!\/))*\*\/)*(?:select|with|values|explain)\b/i; // any other statement may create what a later one needs
+  function cantStart(db, sql) {
+    let any = false, reads = true;
+    try { for (const st of db.iterateStatements(sql)) { any = true; reads = reads && READS.test(st.getSQL()); } }
+    catch (e) { return reads ? e.message : null; }
+    return any ? null : 'no statement to run';
+  }
+  TAI.buildDb = buildDb; TAI.query = query; TAI.queryAll = queryAll; TAI.cantStart = cantStart;
 
   // ---------- this browser's saved progress ----------
   // Keep the old snapshot as a fallback. New writes touch one case only, even

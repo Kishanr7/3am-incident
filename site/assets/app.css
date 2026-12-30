@@ -216,8 +216,9 @@ footer{padding-bottom:40px}
 .bar .clock.late{color:var(--bad);border-color:var(--bad)}
 .bar .sp{margin-left:auto}
 .bar .btn,.bar .pill{white-space:nowrap}
-@media (max-width:380px){.bar .btn{padding:10px 12px}.bar .pill{padding:4px 9px}}
 
+/* Places the page moves the focus to, not controls: no ring (Safari would draw one after a tap too). */
+.case h2,.report fieldset{outline:0}
 .report fieldset{border:0;padding:0;margin:0 0 14px}
 .report legend{font-weight:700;margin-bottom:8px;padding:0}
 .opt{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:7px;cursor:pointer}
@@ -313,7 +314,6 @@ dialog::backdrop{background:rgba(10,18,20,.45)}
 #notesText{width:100%;font:16px/1.45 var(--sans);background:var(--code);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
 .opt.ruled span{text-decoration:line-through;color:var(--mute)}
 .opt.likely span{font-weight:700}
-@media (max-width:400px){#notesBtn .lbl{display:none}}
 @media (min-width:900px){.notes{left:auto;right:20px;bottom:84px;width:420px;max-height:min(70vh,640px);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px rgba(10,18,20,.22)}}
 /* ---------- install tip, challenge, countdown ---------- */
 .install{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface-2);border-radius:12px;padding:8px 10px 8px 12px;margin:12px 0 0;font-size:.86rem;color:var(--mute)}
@@ -444,7 +444,8 @@ button.pcard{cursor:pointer}
 }
 .ownout:empty{display:none}
 .ownout{margin-top:10px;display:flow-root}
-.ownout .verdict{margin:0 0 8px;font-weight:700}
+.ownout p{margin:0 0 8px}
+.ownout .verdict{font-weight:700}
 .ownout .verdict.ok{color:var(--accent)}
 .ownout .verdict.bad{color:var(--bad)}
 .tips,.cover{margin-top:10px;background:var(--surface-2);border-radius:10px;padding:6px 12px}
@@ -590,11 +591,21 @@ table.dlt code{font-family:var(--mono);font-size:.76rem;overflow-wrap:anywhere}
 /* The SQL console: in the middle column on wide screens (as in Case #1), under the checks on phones */
 .console{margin:10px 0 12px}
 .console .own>summary{font-weight:700}
-/* Phones up to 440 px: the bottom bar stays on one row (query count and Byte as icons; the labels stay for screen readers) */
+/* Phones: the checks start below the first screen, so the bottom bar jumps to them as well as to the report. Checks is the
+   filled button until the first step, then Report. The bar stays on one row: up to 640 px Notes and Byte are icons (their
+   names stay for screen readers), up to 480 px the query count makes room, and on the narrowest the clock's icon does. */
+#hintBtn .symbol{color:var(--paw);fill:currentColor;stroke-width:.8}
 #qn .qi{display:none}
-@media (max-width:440px){#qn .lbl,#hintBtn .lbl,#notesBtn .lbl{display:none}#qn .qi{display:inline}.bar .wrap{gap:6px}}
-@media (min-width:300px) and (max-width:440px){.bar .wrap{flex-wrap:nowrap}.bar .btn{padding:10px 12px}}
-@media (max-width:360px){.bar .wrap{gap:4px;padding-left:10px;padding-right:10px}.bar .btn{padding:9px 10px}.bar .pill{padding:4px 7px}}
+@media (min-width:960px){#toChecks{display:none}}
+@media (max-width:959px){
+  .fresh #toChecks{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .fresh #toReport{background:var(--surface);border-color:var(--line);color:var(--ink)}
+}
+@media (max-width:640px){#qn .lbl,#hintBtn .lbl,#notesBtn .lbl{display:none}#qn .qi{display:inline}.bar .wrap{gap:6px}}
+@media (min-width:300px) and (max-width:640px){.bar .wrap{flex-wrap:nowrap}.bar .btn{padding:10px 12px}}
+@media (max-width:480px){#qn{display:none}}
+@media (max-width:400px){.bar .wrap{gap:4px;padding-left:10px;padding-right:10px}.bar .btn{padding:9px 10px}.bar .pill{padding:4px 7px}}
+@media (max-width:359px){#clock .ci{display:none}.bar .btn{padding:9px 8px}}
 /* ---------- the middle: your SQL, and ONE result under it (Case #1's console) ---------- */
 .viewer{min-width:0}
 .viewer .console{margin:0 0 10px}

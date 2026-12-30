@@ -7,6 +7,19 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.19.1] - 2026-12-30: Fixes from a design review
+
+### Fixed
+- A typo no longer costs time. A query that can't start (a syntax error, an unknown table or column, a statement SQLite refuses) is free and counted nowhere: not on the clock, in the query count, in Your queries, in the share text or in the race. The error and the tips for other SQL dialects show under Run. This replaces the rule recorded in 1.4.2, where every attempt counted as one query and cost 5 minutes, SQL errors included.
+- A query that starts and then fails still costs 5 minutes. One built to fail on a wrong guess would otherwise test answers for free.
+- Dailies follow the new rule from 11 January 2027 (`TAI.FREE_ERRORS_FROM`); earlier ones never change. Practice cases follow it at once. Saved steps, solved times and old links keep what they had.
+- Keyboard players keep their place. After a check, or a line in Your queries, the focus stays on it and the next check is still the next one. A wrong report sent with the keyboard lands on the first wrong answer, and a second Enter on the same wrong number doesn't send it again. Report in the bottom bar takes the focus along.
+- The home page said that only hard practice cases ask for SQL. All of them do: one short query on easy and medium, more of your own on hard.
+- Byte's button was nearly invisible on phones in dark mode. The paw is now drawn in the theme's own colours instead of the device's emoji.
+- On phones the checks start below the first screen, and the bottom bar only jumped to the report. It now has Checks next to Report, and Checks is the filled button until your first step. Up to 480 px wide it takes the place of the query count, which the result still shows.
+- The bottom bar stays on one row on every phone. Between 441 and 520 px it used to wrap onto two.
+- The offline cache is now `tai-v57`.
+
 ## [1.19.0] - 2026-12-30: Race an investigation, and a deadline with a voice
 
 ### Added
