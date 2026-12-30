@@ -157,6 +157,7 @@ async function check(browser, options) {
   await b.click('#picks .qc');
   await b.waitForSelector('.toast');
   await b.goto(base + '#/practice/1');
+  await b.waitForFunction(() => window.__tai.state?.practice === 1); // only the # changed: the old case stays up for a moment
   await b.click('#picks .qc');
   await a.reload();
   await a.waitForSelector('#copy');

@@ -151,6 +151,7 @@ const SETUPS = [
       if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) bugs.push('sideways scroll');
     } catch (e) { bugs.push('STOPPED: ' + e.message.split('\n')[0]); }
     for (const e of errs) bugs.push('page error: ' + e);
+    if (bugs.length) process.exitCode = 1;
     console.log(`${bugs.length ? 'FAIL' : 'PASS'}  ${label}   ${notes.join(' | ')}`); for (const x of bugs) console.log('      - ' + x);
     await b.close();
   }
