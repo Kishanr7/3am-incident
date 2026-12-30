@@ -14,6 +14,8 @@
     if (!object(rec) || !Array.isArray(rec.timeline) || !Array.isArray(rec.reports) || !object(rec.picks)) return false;
     if (rec.timeline.some(e => !object(e) || (e.t === 'sql' && typeof e.sql !== 'string'))) return false;
     if (rec.queries != null && !Number.isSafeInteger(rec.queries)) return false;
+    if (rec.lost != null && !(Array.isArray(rec.lost) && rec.lost.every(x => Array.isArray(x) && x.length === 2 &&
+        x.every(v => Number.isSafeInteger(v) && v >= 0)))) return false;
     const n = rec.notes;
     if (n && (typeof n.text !== 'string' || !Array.isArray(n.pins) || !n.pins.every(Number.isSafeInteger) ||
         !object(n.marks) || !Object.values(n.marks).every(mark => ['', 'yes', 'no'].includes(mark)))) return false;
