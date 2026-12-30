@@ -226,7 +226,7 @@
 
           <div class="hside">
             <h2 id="practice">Practice cases</h2>
-            <p class="small muted">${st.practiceTotal} more cases. Hard ones make you write a little SQL.</p>
+            <p class="small muted">${st.practiceTotal} more cases. You write one short query on easy and medium, and more of your own SQL on hard.</p>
             <div class="tabs" role="group" aria-label="Difficulty">${['easy', 'medium', 'hard'].map((l) => `<button class="tab" data-l="${l}" aria-expanded="false" aria-controls="lib">
               <span class="difficulty">${signal(l)}${LEVEL_NAME[l]}</span>
               <span class="muted">${done[l]}/${TAI.levelCases(l).length}</span>${icon('m6 9 6 6 6-6')}

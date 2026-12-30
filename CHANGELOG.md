@@ -14,6 +14,7 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 - A query that starts and then fails still costs 5 minutes. One built to fail on a wrong guess would otherwise test answers for free.
 - Dailies follow the new rule from 11 January 2027 (`TAI.FREE_ERRORS_FROM`); earlier ones never change. Practice cases follow it at once. Saved steps, solved times and old links keep what they had.
 - Keyboard players keep their place. After a check, or a line in Your queries, the focus stays on it and the next check is still the next one. A wrong report sent with the keyboard lands on the first wrong answer, and a second Enter on the same wrong number doesn't send it again. Report in the bottom bar takes the focus along.
+- The home page said that only hard practice cases ask for SQL. All of them do: one short query on easy and medium, more of your own on hard.
 - The offline cache is now `tai-v57`.
 
 ## [1.19.0] - 2026-12-30: Race an investigation, and a deadline with a voice
