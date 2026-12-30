@@ -125,13 +125,14 @@
   });
 
   let openLevel = ''; // which practice level is unfolded (this visit only)
-  // A friend's result from a shared link: only their finish time and query count, never their answers.
+  // A friend's result from a shared link: finish time, query count and (from v1.19.0) their steps as letters (see runCode).
+  // Never their SQL or answers.
   let challenge = null;
   function readChallenge() {
-    const q = location.hash.match(/\?vs=(\d{1,3})\.(\d{1,2})$/);
+    const q = location.hash.match(/\?vs=(\d{1,3})\.(\d{1,2})(?:\.([A-Za-z]*))?$/);
     if (!q) return null;
     const at = Number(q[1]), n = Number(q[2]);
-    return at >= 0 && at <= 600 && n <= 60 ? { at, n } : null;
+    return at >= 0 && at <= 600 && n <= 60 ? { at, n, code: q[3] || '' } : null;
   }
   // ---------------- home ----------------
   // A line under "This week" when Byte covered a missed day, so a streak that skips a day makes sense.
@@ -429,7 +430,7 @@
         <div class="chead">
         <div class="top"><a class="back" href="./" data-home aria-label="Home">←</a><a class="logo" href="./" data-home>${MOON}<span>3 a.m. Incident</span></a><button class="pill theme" id="themeBtn" aria-label="Switch light or dark mode">${themeIcon()}</button></div>
         <div class="case-head"><span class="kicker">${esc(S.label)}${S.daily ? ' · ' + U.fmtDay(c.date) : ''}</span><h1>${esc(caseTitle(c))}</h1></div>
-        ${S.vs ? `<p class="scene small vs">🏁 A friend closed this case by <b>${clockText(S.vs.at)}</b> with ${S.vs.n} ${S.vs.n === 1 ? 'query' : 'queries'}. Can you beat that?</p>` : ''}
+        ${S.vs ? `<p class="scene small vs">🏁 A friend closed this case by <b>${clockText(S.vs.at)}</b> with ${S.vs.n} ${S.vs.n === 1 ? 'query' : 'queries'}. Can you beat that?${friendRun() ? ' Close it to see both investigations side by side.' : ''}</p>` : ''}
         </div>
         <details class="brief" id="brief" ${rec.timeline.length ? '' : 'open'}><summary><b>Your job before 9:00</b><span class="bsum"> · ${c.questions.length} questions${c.level ? ' · ' + LEVEL_NAME[c.level] : ''} · tap to see them</span></summary><ol>${c.questions.map((q) => `<li>${esc(JOB_LINE[q.id] || q.prompt)}</li>`).join('')}</ol>${flowHtml(c)}<p class="small muted">Answer ${c.questions.length === 2 ? 'both' : 'all ' + c.questions.length} in the <b>Report</b>. Each check you run costs 5 minutes.</p>${c.hardNote ? `<p class="lvlnote"><b>${esc(c.hardNote)}</b></p>` : ''}</details>
         <aside class="chatcol" aria-labelledby="chatTitle"><h2 class="ptitle" id="chatTitle">#incident · ${esc(c.co.name)}</h2><div class="chat" id="chat">${intro}</div></aside>
@@ -949,7 +950,8 @@
     const st = TAI.streaks(today());
     const daily = S.daily && rec.solvedOn === S.iso;
     const route = S.daily ? '#/daily/' + S.iso : '#/practice/' + S.practice;
-    const url = /^https?:/.test(location.protocol) ? '\nBeat my time: ' + location.origin + location.pathname + route + '?vs=' + rec.solvedAt + '.' + rec.queries : '';
+    const code = runCode(rec);
+    const url = /^https?:/.test(location.protocol) ? '\nBeat my time: ' + location.origin + location.pathname + route + '?vs=' + rec.solvedAt + '.' + rec.queries + (code && code.length <= 60 ? '.' + code : '') : '';
     return `🕒 3 a.m. Incident · ${S.label}\n${grid}\nReport ${reports} · ${clockText(rec.solvedAt)}${late ? ', late' : ', on time'}` +
       (daily && st.current > 1 ? `\n🔥 ${st.current}-day streak${st.covered.length ? ` (🐾 ${st.covered.length} covered)` : ''}` : '') + url;
   }
@@ -977,11 +979,12 @@
         <div class="row">${canShare() ? '<button class="btn primary" id="shareBtn" type="button">Share</button><button class="btn" id="copy" type="button">Copy</button>' : '<button class="btn primary" id="copy" type="button">Copy result</button>'}${next}<a class="btn" href="./" data-home>Home</a></div>
         <details class="sharebox"><summary>What you’ll share</summary>
           <div class="share" id="shareText">${esc(shareText())}</div>
-          ${timed ? `<p class="small muted" style="margin:6px 0 0">Each square is one step: 🟦 a key check · ⬜ another check · 🟪 your own SQL · 🐾 a hint from Byte${rec.star ? ' · ⭐ proved with SQL' : ''}. Your friend gets a link to beat your time.</p>` : ''}
+          ${timed ? `<p class="small muted" style="margin:6px 0 0">Each square is one step: 🟦 a key check · ⬜ another check · 🟪 your own SQL · 🐾 a hint from Byte${rec.star ? ' · ⭐ proved with SQL' : ''}. Your friend gets a link to beat your time. Once they close the case, they see which checks you ran and when, never your SQL.</p>` : ''}
         </details>
         ${nextDailyHtml()}
         ${solvedCount() <= 2 ? installCard('solved') : ''}
       </div>
+      ${timed ? raceHtml() : ''}
       ${starCard()}
       <div class="card lesson" style="margin-top:12px">
         <span class="kind small muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.06em">The pattern</span>
@@ -1036,6 +1039,62 @@
       : (me[0] > them[0] ? `Your friend was ${gap} minutes faster. Rematch tomorrow?` : 'Same time, but your friend used fewer queries.');
     return `<p class="vsres ${win ? 'won' : ''}">🏁 ${text} <span class="muted">(You: ${clockText(me[0])}, ${me[1]} q · Friend: ${clockText(them[0])}, ${them[1]} q)</span></p>`;
   }
+  // ---------------- the race: investigations replayed on the case clock ----------------
+  // A finished run as letters, for the share link: a–z a check (its place in this case's list), Z a check no longer
+  // listed, S own SQL, H a hint, X a wrong report that cost time.
+  function runCode(rec) {
+    const steps = rec.timeline.filter((e) => !e.after);
+    const wrongAt = (i) => 'X'.repeat((rec.lost || []).filter(([at]) => at === i).length);
+    return steps.map((e, i) => {
+      const k = S.c.cards.findIndex((x) => x.id === e.id);
+      return wrongAt(i) + (e.t === 'sql' ? 'S' : e.t === 'hint' ? 'H' : k < 0 ? 'Z' : String.fromCharCode(97 + k));
+    }).join('') + wrongAt(steps.length);
+  }
+  // The steps with their times, or null when they don't add up to the finish time and query count (an old or edited link).
+  function readRun(code, end, queries) {
+    const other = { S: ['sql', 'Own SQL'], H: ['hint', 'Hint from Byte'], X: ['wrong', 'Wrong report'], Z: ['check', 'A check'] };
+    let t = START_MIN, n = 0; const steps = [];
+    for (const ch of code) {
+      const card = ch >= 'a' && S.c.cards[ch.charCodeAt(0) - 97];
+      const [kind, text] = card ? [card.key ? 'key' : 'check', card.title] : other[ch] || [];
+      if (!kind) return null;
+      const min = ch === 'X' ? TAI.WRONG_MIN : STEP_MIN;
+      steps.push({ kind, text, from: t, min, at: t += min });
+      if (ch !== 'H' && ch !== 'X') n++;
+    }
+    return t === end && n === queries ? { steps, end } : null;
+  }
+  const friendRun = () => S.vs && readRun(S.vs.code, S.vs.at, S.vs.n);
+  // No friend to race: every key check in list order, then one query of your own if the case asks for one.
+  // It is a thorough route, not the shortest one.
+  function bookRun() {
+    const keys = S.c.cards.map((x, k) => (x.key ? String.fromCharCode(97 + k) : '')).join('');
+    const code = keys + (S.c.askFind || S.c.typed ? 'S' : '');
+    return readRun(code, START_MIN + STEP_MIN * code.length, code.length);
+  }
+  function bookLine(me, book) {
+    const cause = S.c.questions[0].options.find((o) => o.correct);
+    if (!S.rec.queries) return `You reported without running a check. The key checks would have shown you why: ${codeText(cause.text)}`;
+    const gap = me.end - book.end;
+    return `By the book means every key check${book.steps.some((s) => s.kind === 'sql') ? ', then one query of your own' : ''}. That closes at ${clockText(book.end)}, ${gap ? `${Math.abs(gap)} minutes ${gap > 0 ? 'before' : 'after'} you` : 'the same time as you'}.`;
+  }
+  function raceHtml() {
+    const me = readRun(runCode(S.rec), S.rec.solvedAt, S.rec.queries), friend = friendRun();
+    if (!me) return '';
+    const book = friend ? null : bookRun();
+    const runs = [['You', me], friend ? ['Friend', friend] : ['By the book', book]];
+    const span = Math.max(MEETING_MIN, ...runs.map(([, r]) => r.end)) - START_MIN, pct = (m) => (m / span * 100).toFixed(2) + '%';
+    const lane = ([who, r]) => `<div class="lane"><span><b>${who}</b> ${clockText(r.end)}</span><div class="track" style="--nine:${pct(MEETING_MIN - START_MIN)}">${r.steps.map((s) => `<i class="${s.kind}" style="width:${pct(s.min)};--t:${(s.from - START_MIN) / span}"></i>`).join('')}<i class="fin" style="--t:${(r.end - START_MIN) / span}">🏁</i></div></div>`;
+    const times = [...new Set(runs.flatMap(([, r]) => r.steps.map((s) => s.at).concat(r.end)))].sort((a, b) => a - b);
+    const cell = (r, t) => `<td>${r.steps.filter((s) => s.at === t).map((s) => `<span class="step"><i class="${s.kind}" aria-hidden="true"></i><span>${esc(s.text)}${s.kind === 'wrong' ? ` (+${s.min} min)` : ''}</span></span>`).join('')}${r.end === t ? '<b>✓ Case closed</b>' : ''}</td>`;
+    return `<section class="card race" aria-labelledby="raceTitle"><div class="racehead"><h3 id="raceTitle">${friend ? 'How you both got there' : 'How you got there'}</h3><button class="pill" id="replay" type="button">Replay</button></div>${book || !S.rec.queries ? `<p class="small">${bookLine(me, book)}</p>` : ''}
+      <div id="lanes" aria-hidden="true">${runs.map(lane).join('')}<div class="hours"><span>08:15</span><span style="left:${pct(MEETING_MIN - START_MIN)}">09:00</span></div></div>
+      <details ${friend ? 'open' : ''}><summary>Step by step</summary><table><thead><tr><th scope="col">Time</th>${runs.map(([who]) => `<th scope="col">${who}</th>`).join('')}</tr></thead><tbody>${times.map((t) => `<tr><th scope="row">${clockText(t)}</th>${runs.map(([, r]) => cell(r, t)).join('')}</tr>`).join('')}</tbody></table></details></section>`;
+  }
+  document.addEventListener('click', (e) => {
+    if (!(e.target.closest && e.target.closest('#replay'))) return;
+    const lanes = document.getElementById('lanes'); lanes.replaceWith(lanes.cloneNode(true)); // new elements start their animation again
+  });
   // When today's daily is solved: count down to local midnight, when the next one unlocks.
   // When it isn't: point to it instead (shown on practice and past-day screens).
   function nextDailyHtml() {

@@ -7,6 +7,15 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-30: Race an investigation
+
+### Added
+- The solved screen replays your investigation on the 08:15 to 09:00 clock: each check, query, hint and wrong report is a block as wide as the time it took, with a step-by-step list underneath.
+- Challenge links now carry your steps, so a friend who closes the same case sees both investigations side by side. Links never include your SQL or your answers, and nothing about the steps is shown before the case is closed.
+- Without a friend's link, the second lane is "By the book": every key check, then one query of your own if the case asks for one. Close a case without running a check and it tells you what the checks would have shown.
+- Older links still work and show the time and query count as before. The replay respects reduced-motion settings.
+- The offline cache is now `tai-v56`.
+
 ## [1.18.0] - 2026-12-30: Wrong reports cost time
 
 ### Changed
