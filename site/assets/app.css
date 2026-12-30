@@ -444,7 +444,8 @@ button.pcard{cursor:pointer}
 }
 .ownout:empty{display:none}
 .ownout{margin-top:10px;display:flow-root}
-.ownout .verdict{margin:0 0 8px;font-weight:700}
+.ownout p{margin:0 0 8px}
+.ownout .verdict{font-weight:700}
 .ownout .verdict.ok{color:var(--accent)}
 .ownout .verdict.bad{color:var(--bad)}
 .tips,.cover{margin-top:10px;background:var(--surface-2);border-radius:10px;padding:6px 12px}

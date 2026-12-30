@@ -443,7 +443,7 @@
               ${dialectHtml()}</div>
               <label class="sr" for="ownSql">Your SQL</label>
               <textarea id="ownSql" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="SELECT * FROM ${c.tables[0].name} LIMIT 5;"></textarea>
-              <div class="row" style="margin-top:8px"><button class="btn" id="runOwn">Run (Ctrl+Enter)</button><span class="small muted">SQLite. Counts as one query.</span></div>
+              <div class="row" style="margin-top:8px"><button class="btn" id="runOwn">Run (Ctrl+Enter)</button><span class="small muted">${TAI.freeErrors(c) ? 'One query. Errors before it runs are free.' : 'SQLite. Counts as one query.'}</span></div>
               <div class="ownout" id="ownOut" role="status" aria-live="polite"></div>
             </details>
           </div>
@@ -583,8 +583,9 @@
         if (resultKey(savedRun(p)) === key) { tips.push(`Same result as your query at ${clockText(stepMin(j))}, so this change made no difference.`); break; }
       }
     }
-    return tips.length ? `<div class="tips">${tips.map((t) => `<p>${t}</p>`).join('')}</div>` : '';
+    return tipsHtml(tips);
   }
+  const tipsHtml = (tips) => (tips.length ? `<div class="tips">${tips.map((t) => `<p>${t}</p>`).join('')}</div>` : '');
 
   // One run of your SQL shows its result only, on every level. Whether the number is right is
   // judged in the Report (and by the bonus query once solved), never under Run (Kishan, v1.14.0).
@@ -696,15 +697,19 @@
     const ta = document.getElementById('ownSql'); const sql = ta.value.trim();
     if (!sql) { ta.focus(); return; }
     const out = document.getElementById('ownOut'), btn = document.getElementById('runOwn'), y0 = btn.getBoundingClientRect().top;
-    const i = push({ t: 'sql', sql }, btn);
-    const run = ownRun(sql);
     // The result of this attempt, right under the Run button; no right/wrong on any level.
-    const at = clockText(stepMin(i));
-    const verdict = verdictHtml(run, at);
-    out.style.minHeight = out.offsetHeight + 'px'; // never shrinks between runs, so a panel scrolled to its end can't jump
+    const free = TAI.freeErrors(S.c), err = free && TAI.cantStart(S.db, sql);
+    let verdict;
+    if (err) { // no step. The tips come from the wording alone: a tip about the data would be a free look at it
+      verdict = verdictHtml({ err, list: [] }) + '<p class="small muted">It never ran, so it cost no time.</p>' + tipsHtml(dialectTips(sql));
+    } else {
+      const i = push({ t: 'sql', sql }, btn), run = ownRun(sql);
+      verdict = verdictHtml(run, clockText(stepMin(i))) + (free && run.err ? '<p class="small muted">It failed after it started, so it counts as a query.</p>' : '');
+    }
+    out.style.minHeight = out.querySelector('.bad') ? '' : out.offsetHeight + 'px'; // only shrinks after an error, so a panel scrolled to its end can't jump
     out.innerHTML = verdict;
     keepAt(btn, y0);
-    if (checkStar(sql) && S.rec.solved) { const rp = document.getElementById('report'), y1 = rp.getBoundingClientRect().top; rp.style.minHeight = rp.offsetHeight + 'px'; renderReport(); keepAt(document.getElementById('report'), y1); }
+    if (!err && checkStar(sql) && S.rec.solved) { const rp = document.getElementById('report'), y1 = rp.getBoundingClientRect().top; rp.style.minHeight = rp.offsetHeight + 'px'; renderReport(); keepAt(document.getElementById('report'), y1); }
   }
   function hint() {
     const next = S.c.chain.find((id) => !ran(id));

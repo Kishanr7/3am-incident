@@ -52,8 +52,9 @@ const RIGHT = "SELECT ROUND(SUM(CASE WHEN provider = 'Pebble Pay' THEN amount / 
       await run(RIGHT);
       if (await p.locator('#feed .entry.active .tips').count()) bugs.push('tip shown on a correct query: ' + (await tipsNow()));
       // Other dialects: a PostgreSQL cast fails with the SQLite way shown; CAST AS DATE runs but is flagged; LIKE ignores case.
+      // The cast never starts, so it is free: its tip shows under Run, and it is not in Your queries.
       await run('SELECT created_at::date FROM payments LIMIT 1;');
-      if (!/DATE\(x\)/.test(await tipsNow())) bugs.push('no SQLite tip for ::date: ' + (await tipsNow()));
+      { const t = (await p.locator('#ownOut .tips').textContent().catch(() => '')) || ''; if (!/DATE\(x\)/.test(t)) bugs.push('no SQLite tip for ::date: ' + t); }
       await run('SELECT CAST(received_at AS DATE) AS d FROM payments LIMIT 1;');
       if (!/gives a number/.test(await tipsNow())) bugs.push('no tip for CAST AS DATE: ' + (await tipsNow()));
       await run("SELECT COUNT(*) FROM payments WHERE provider LIKE 'pebble pay';");
@@ -68,14 +69,14 @@ const RIGHT = "SELECT ROUND(SUM(CASE WHEN provider = 'Pebble Pay' THEN amount / 
       if ((await shown()) !== 14) bugs.push('Show all did not show 14 rows: ' + (await shown()));
       // One result at a time in the middle; earlier queries are one line each in "Your queries" on the right.
       const lines = p.locator('#qhist .qh');
-      if ((await lines.count()) !== 7) bugs.push('expected 7 lines in Your queries, got ' + (await lines.count()));
+      if ((await lines.count()) !== 6) bugs.push('expected 6 lines in Your queries, got ' + (await lines.count()));
       if ((await p.locator('#feed .entry.active').count()) !== 1) bugs.push('more or less than one result shown: ' + (await p.locator('#feed .entry.active').count()));
       const shownQ = () => p.evaluate(() => { const a = document.querySelector('#feed .entry.active'); return a ? a.dataset.q : null; });
       const qOf = (k) => lines.nth(k).getAttribute('data-show');
       await lines.nth(0).click(); await p.waitForTimeout(300);
       if ((await shownQ()) !== (await qOf(0)) || !(await p.locator('#feed .entry.active table').count())) bugs.push('tapping a query in Your queries did not show its result');
-      await lines.nth(6).click(); await p.waitForTimeout(300);
-      if ((await shownQ()) !== (await qOf(6))) bugs.push('tapping a second query did not replace the first result');
+      await lines.nth(5).click(); await p.waitForTimeout(300);
+      if ((await shownQ()) !== (await qOf(5))) bugs.push('tapping a second query did not replace the first result');
       if ((await p.locator('#feed .entry.active .qres').count()) !== 2) bugs.push('re-shown two-statement query does not show both results');
       const clock1 = await p.textContent('#clock');
       await p.reload(); await p.waitForSelector('#feed .entry', { state: 'attached' });

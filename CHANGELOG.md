@@ -7,6 +7,14 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.19.1] - 2026-12-30: Fixes from a design review
+
+### Fixed
+- A typo no longer costs time. A query that can't start (a syntax error, an unknown table or column, a statement SQLite refuses) is free and counted nowhere: not on the clock, in the query count, in Your queries, in the share text or in the race. The error and the tips for other SQL dialects show under Run. This replaces the rule recorded in 1.4.2, where every attempt counted as one query and cost 5 minutes, SQL errors included.
+- A query that starts and then fails still costs 5 minutes. One built to fail on a wrong guess would otherwise test answers for free.
+- Dailies follow the new rule from 11 January 2027 (`TAI.FREE_ERRORS_FROM`); earlier ones never change. Practice cases follow it at once. Saved steps, solved times and old links keep what they had.
+- The offline cache is now `tai-v57`.
+
 ## [1.19.0] - 2026-12-30: Race an investigation, and a deadline with a voice
 
 ### Added
