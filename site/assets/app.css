@@ -667,3 +667,39 @@ details.brief[open] .bsum{display:none}
 .ctools>details[open]{flex-basis:100%}
 .ctools>details.dialect{margin:0}
 .ctools>details>summary{font-size:.86rem;color:var(--mute);min-height:32px;display:flex;align-items:center}
+
+/* The race: each block is one step, as wide as the time it took */
+.race{--sql:color-mix(in srgb,#8a63d2 75%,var(--ink));margin-top:12px}
+.racehead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.race h3{margin:0;font-size:1rem}
+.race i{font-style:normal;background:var(--mute)}
+.race i.key{background:var(--key)}
+.race i.sql{background:var(--sql)}
+.race i.hint{background:var(--paw)}
+.race i.wrong{background:linear-gradient(135deg,rgb(255 255 255/.32) 25%,transparent 25% 50%,rgb(255 255 255/.32) 50% 75%,transparent 75%) 0 0/12px 12px var(--bad)}
+.lane{margin-top:10px;font-size:.88rem}
+.track{position:relative;display:flex;align-items:center;height:28px;margin:4px 24px 0 0;border-radius:6px;background:var(--surface-2)}
+.track::after{content:"";position:absolute;left:var(--nine);top:-3px;bottom:-3px;border-left:2px dashed var(--ink)}
+.track i{height:100%;border-radius:6px;box-shadow:inset 0 0 0 1px var(--surface);transform-origin:left}
+.track .fin{background:none;box-shadow:none;width:0;line-height:28px;white-space:nowrap;z-index:1}
+.hours{position:relative;height:18px;margin:4px 24px 0 0;font-size:.75rem;color:var(--mute)}
+.hours span+span{position:absolute;transform:translateX(-50%)}
+.race details{margin-top:8px}
+.race summary{cursor:pointer;font-size:.9rem;color:var(--mute)}
+.race table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:4px;table-layout:fixed}
+.race th,.race td{text-align:left;vertical-align:top;padding:7px 6px 7px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.race thead th{border:0}
+.race th:first-child{width:52px;font-weight:400;color:var(--mute)}
+.step{display:flex;gap:6px}
+.step i{flex:none;width:10px;height:10px;border-radius:3px;margin-top:.35em}
+@keyframes step-in{from{transform:scaleX(0)}}
+@keyframes flag-in{from{opacity:0}}
+@media (prefers-reduced-motion:no-preference){
+  .track i{animation:step-in .22s var(--ease-out) calc(var(--t)*2s) backwards}
+  .track .fin{animation-name:flag-in}
+}
+@media (prefers-reduced-motion:reduce){#replay{display:none}}
+/* Maya's reminder by the Send button: only where the channel is not on screen */
+.duenote{margin:4px 0 10px;font-weight:700}
+.duenote:empty{display:none}
+@media (min-width:1100px){.duenote{display:none}}

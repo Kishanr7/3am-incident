@@ -32,6 +32,8 @@ node hints-test.js http://localhost:8767/site/   # four wrong numbers on a mediu
 node home-url-test.js http://localhost:8767/site/ # the home address has no #; old #/ links tidied; logo, back arrow, Back/Forward; Chrome, WebKit, iPhone
 node progress-test.js http://localhost:8767/site/ # carry links, retry and rollback, saved SQL, cross-tab saves, streak imports, listed cases, long headlines and dates on 6 setups
 node wrong-report-test.js http://localhost:8767/site/ # a wrong report costs 15 minutes; dailies before the start date, old saves and solved times unchanged; carry links keep the cost; 7 setups with Firefox
+node deadline-test.js http://localhost:8767/site/ # Maya at 08:45 and after 9:00: once each, kept over a reload, never a step, no focus change; 7 setups with Firefox, or name one
+node race-test.js http://localhost:8767/site/ # challenge links with steps: hidden until solved, both investigations side by side, the by-the-book rival, old and edited links, keyboard, reduced motion; 7 setups with Firefox, or name one
 node stats-test.js                                 # visit counts (GoatCounter stubbed, never real), privacy page, 404, CSP from site/_headers, SEO files; 8 setups. Pass a deploy-preview or live URL to test there
 node perf-test.js https://3am.kishanr7.com/  # page speed like Lighthouse mobile (Pixel 7, 4x CPU, slow 4G): FCP, LCP, CLS, KB; first and repeat visit
 node responsive-test.js http://localhost:8767/site/ [--shots] # every screen at 26 sizes (280 px to 4K, short landscape) in Chrome + 8 in WebKit: no sideways scroll, nothing off screen, 32 px+ tap targets on touch, nothing under the bottom bar
@@ -39,4 +41,4 @@ node responsive-test.js http://localhost:8767/site/ [--shots] # every screen at 
 
 On the live site, preload `no-goatcounter.js` (`node -r ./no-goatcounter.js xtest.js https://3am.kishanr7.com/`) so test runs never send visit counts. Without it, GoatCounter's script loads and its requests show up as console errors and cancelled requests. `stats-test.js` stubs the counter itself.
 
-Limits: WebKit here is Playwright's build of Safari's engine on Windows, not Safari on a real iPhone or Mac. Playwright's own offline switch blocks the service worker in WebKit, so offline is tested by stopping the server instead. Firefox (Playwright 1.61.1, firefox-1532) runs the wrong-report test; the older tests don't use it yet. It is desktop Firefox on Windows, not Firefox on a phone.
+Limits: WebKit here is Playwright's build of Safari's engine on Windows, not Safari on a real iPhone or Mac. Playwright's own offline switch blocks the service worker in WebKit, so offline is tested by stopping the server instead. Firefox (Playwright 1.61.1, firefox-1532) runs the wrong-report, race and deadline tests; the older tests don't use it yet. It is desktop Firefox on Windows, not Firefox on a phone.

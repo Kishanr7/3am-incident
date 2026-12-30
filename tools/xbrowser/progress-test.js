@@ -75,7 +75,7 @@ async function checkCarry(browser, options) {
     await p.goto(url + '#carry=' + encode({ route, 'tai.theme': 'light' }));
     await p.waitForSelector('#ownSql', { state: 'attached' });
     assert.equal(p.url(), url + route);
-    assert.deepEqual(await p.evaluate(() => [window.__tai.state.vs, localStorage.getItem('tai.theme')]), [{ at: 35, n: 1 }, 'dark']);
+    assert.deepEqual(await p.evaluate(() => [window.__tai.state.vs, localStorage.getItem('tai.theme')]), [{ at: 35, n: 1, code: '' }, 'dark']);
   }
   await p.evaluate(() => localStorage.clear());
   assert.deepEqual(await visit(encode({ route: 'https://example.invalid/' })), {});

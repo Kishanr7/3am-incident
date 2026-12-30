@@ -36,7 +36,7 @@ const solve = (p) => p.evaluate(() => { const c = window.__tai.state.c; for (con
       if (/person who sent you/.test(await p.textContent('#report'))) bugs.push('solved screen still says "tell the person who sent you the link"');
       const share = await p.textContent('#shareText');
       const link = (share.match(/Beat my time: (\S+)/) || [])[1] || '';
-      if (!link.endsWith('#/daily/' + today + '?vs=25.2')) bugs.push('share link wrong: ' + link);
+      if (!link.endsWith('#/daily/' + today + '?vs=25.2.ab')) bugs.push('share link wrong: ' + link);
       // countdown ticks
       const c1 = await p.textContent('[data-countdown]').catch(() => '');
       await p.waitForTimeout(1300);
