@@ -492,7 +492,7 @@
     document.getElementById('runOwn').onclick = runOwn;
     document.getElementById('ownSql').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runOwn(); } });
     document.getElementById('hintBtn').onclick = hint;
-    document.getElementById('toReport').onclick = (e) => { e.preventDefault(); document.getElementById('report').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    document.querySelectorAll('.cbar a').forEach((a) => { a.onclick = (e) => { e.preventDefault(); jump(a.hash.slice(1)); }; });
     window.scrollTo(0, 0);
   }
 
@@ -597,14 +597,20 @@
   function ran(id) { return S.rec.timeline.some((e) => e.t === 'card' && e.id === id); }
   function pawTarget() { const h = S.rec.timeline.filter((e) => e.t === 'hint' && e.id); const last = h[h.length - 1]; return last && !ran(last.id) ? last.id : null; }
 
+  // Redraw a list and leave the keyboard where it was: the item that had the focus gets it back, and nothing scrolls.
+  function redraw(box, html, key) {
+    const at = box.contains(document.activeElement) && document.activeElement.getAttribute(key);
+    box.innerHTML = html;
+    const again = at && box.querySelector(`[${key}="${at}"]`); if (again) again.focus({ preventScroll: true });
+  }
   function renderPicks() {
     const paw = pawTarget();
     const feed = document.getElementById('feed'); if (feed && feed.parentNode.id === 'picks') feedHome(feed); // rebuilt below
-    document.getElementById('picks').innerHTML = S.c.cards.map((card) => {
+    redraw(document.getElementById('picks'), S.c.cards.map((card) => {
       const done = ran(card.id);
       const showing = done && S.active != null && (S.rec.timeline[S.active] || {}).id === card.id && S.rec.timeline[S.active].t === 'card';
       return `<button class="qc ${done ? 'done' : ''} ${showing ? 'showing' : ''} ${paw === card.id ? 'paw' : ''}" data-id="${card.id}" ${done ? `aria-pressed="${showing}" title="Checked: tap to show it again (free)"` : ''}><span class="kind">${esc(card.kind)}</span><span class="t">${esc(card.title)}</span></button>`;
-    }).join('');
+    }).join(''), 'data-id');
     document.querySelectorAll('.qc').forEach((b) => { b.onclick = () => runCard(b.dataset.id); });
     placeFeed();
   }
@@ -645,8 +651,8 @@
     const box = document.getElementById('qhist'); if (!box) return;
     const qs = S.rec.timeline.map((e, i) => ({ e, i })).filter((x) => x.e.t === 'sql');
     box.hidden = !qs.length;
-    box.innerHTML = qs.length ? `<h3>Your queries (${qs.length})</h3><ol>${qs.map(({ e, i }) => { const run = savedRun(e); const meta = !run ? 'saved' : run.err ? 'error' : run.list.map((r) => r.total + (r.total === 1 ? ' row' : ' rows')).join(', ') || 'no result';
-      return `<li><button type="button" class="qh${S.active === i ? ' on' : ''}" data-show="${i}" aria-pressed="${S.active === i}"><code>${esc(oneLine(e.sql, 70))}</code><span class="qmeta">${clockText(stepMin(i))} · ${esc(meta)}</span></button></li>`; }).join('')}</ol>` : '';
+    redraw(box, qs.length ? `<h3>Your queries (${qs.length})</h3><ol>${qs.map(({ e, i }) => { const run = savedRun(e); const meta = !run ? 'saved' : run.err ? 'error' : run.list.map((r) => r.total + (r.total === 1 ? ' row' : ' rows')).join(', ') || 'no result';
+      return `<li><button type="button" class="qh${S.active === i ? ' on' : ''}" data-show="${i}" aria-pressed="${S.active === i}"><code>${esc(oneLine(e.sql, 70))}</code><span class="qmeta">${clockText(stepMin(i))} · ${esc(meta)}</span></button></li>`; }).join('')}</ol>` : '', 'data-show');
   }
   // Adds a step: a check or a query becomes the one result shown under your SQL; a hint goes to the chat. Queries run
   // from a box (stay = an element in that box) keep the page where it is; checks move it only to show the whole result.
@@ -751,6 +757,12 @@
     // Phones: the channel is far above, so a reminder also waits by the Send button, true for the clock right now.
     const m = clockMin(), note = document.getElementById('dueNote');
     if (note) note.textContent = m < DUE_MIN ? '' : 'Maya: ' + (m > MEETING_MIN ? LATE_LINE : dueLine(m));
+  }
+  // The bar's jumps take the keyboard along: the next Tab is the first control of that part.
+  function jump(id) {
+    const box = document.getElementById(id), h = box.querySelector('h2');
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    h.tabIndex = -1; h.focus({ preventScroll: true });
   }
   function updateBar() {
     sayDeadline();
@@ -941,7 +953,9 @@
       <div class="card">${qs}<p class="small duenote" id="dueNote"></p><div class="row"><button class="btn primary" id="send">Send report</button><span class="small muted" id="sendNote">${sendNote(rec)}</span></div></div>`;
     const mark = () => box.querySelectorAll('.opt').forEach((l) => l.classList.toggle('on', l.querySelector('input').checked));
     box.querySelectorAll('input[type=radio]').forEach((inp) => { inp.onchange = () => { S.rec.picks[inp.name] = inp.value; save(); mark(); }; });
-    box.querySelectorAll('input.numin').forEach((inp) => { inp.oninput = () => { S.rec.picks[inp.dataset.q] = inp.value; save(); }; inp.onkeydown = (e) => { if (e.key === 'Enter') sendReport(); }; });
+    box.querySelectorAll('input.numin').forEach((inp) => { inp.oninput = () => { S.rec.picks[inp.dataset.q] = inp.value; save(); };
+      // The focus stays here after a wrong number, so a second Enter on that same number is a slip, not another report.
+      inp.onkeydown = (e) => { if (e.key === 'Enter' && !(inp.classList.contains('wrong') && inp.value === inp.defaultValue)) sendReport(e); }; });
     mark(); sayDeadline();
     document.getElementById('send').onclick = sendReport;
     renderReportMarks();
@@ -953,7 +967,7 @@
       (cost ? ` A wrong report costs ${cost} minutes.` : '');
   }
 
-  function sendReport() {
+  function sendReport(e) {
     const { c, rec } = S;
     const missing = c.questions.filter((q) => !rec.picks[q.id]);
     if (missing.length) { document.getElementById('sendNote').textContent = 'Answer every question first.'; return; }
@@ -975,9 +989,17 @@
       if (window.taiCount) taiCount('solved-' + (S.daily ? 'daily' : 'practice') + '-' + (c.level || 'classic'));
     }
     save(); renderReport();
-    const box = document.getElementById('report');
-    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (!ok) toast('Maya: “That doesn’t add up. Try again.”');
+    // Show the report from its top, or from the first wrong question when that one would be off the screen.
+    const box = document.getElementById('report'), bad = box.querySelector('.opt.wrong input, .numin.wrong'), q = bad && bad.closest('fieldset');
+    const fits = !q || q.getBoundingClientRect().bottom - box.getBoundingClientRect().top <= innerHeight - document.querySelector('.bar').offsetHeight;
+    (fits ? box : q).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (ok) return;
+    // Sent with the keyboard, go on at the first wrong answer. Sent with a tap or a click, at the question around it: there
+    // the arrow keys and Space still scroll, and a phone doesn't open its keyboard over Maya's reply. Never at Send: a
+    // second Enter would send the same report again.
+    q.tabIndex = -1;
+    (e.detail || (touchDevice() && bad.matches('.numin')) ? q : bad).focus({ preventScroll: true });
+    toast('Maya: “That doesn’t add up. Try again.”');
   }
 
   const hasTime = (rec) => !rec.imported && Number.isFinite(rec.solvedAt);

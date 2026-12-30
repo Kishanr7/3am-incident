@@ -218,6 +218,8 @@ footer{padding-bottom:40px}
 .bar .btn,.bar .pill{white-space:nowrap}
 @media (max-width:380px){.bar .btn{padding:10px 12px}.bar .pill{padding:4px 9px}}
 
+/* Places the page moves the focus to, not controls: no ring (Safari would draw one after a tap too). */
+.case h2,.report fieldset{outline:0}
 .report fieldset{border:0;padding:0;margin:0 0 14px}
 .report legend{font-weight:700;margin-bottom:8px;padding:0}
 .opt{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:7px;cursor:pointer}
