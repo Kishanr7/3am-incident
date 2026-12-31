@@ -7,6 +7,13 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+## [1.19.2] - 2026-12-31: Say so when part of the game is missing
+
+### Fixed
+- When any of the game's files doesn't load, one plain message says so. It used to say "Loading…" or "Waking up the warehouse…" for ever, or blame the SQL engine for another file.
+- Try again reloads the same page, so the case and a friend's time are kept. It used to go to the home page.
+- The offline cache is now `tai-v58`.
+
 ## [1.19.1] - 2026-12-30: Fixes from a design review
 
 ### Fixed

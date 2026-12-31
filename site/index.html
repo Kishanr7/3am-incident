@@ -56,14 +56,16 @@
 <p>A new case every day, easy on Monday and harder by the weekend, plus a practice library. Free, no sign-up, works offline once loaded. <a href="privacy/">Privacy</a> · <a href="https://github.com/Kishanr7/3am-incident">Code on GitHub</a></p>
 </div></div></main>
 <noscript><div class="wrap"><p><b>This game needs JavaScript.</b> It runs a real SQLite database in your browser. Turn JavaScript on to play, or read about it on <a href="https://github.com/Kishanr7/3am-incident">GitHub</a>.</p></div></noscript>
-<script src="assets/engine.js?v=57"></script>
+<script src="assets/engine.js?v=58"></script>
 <script src="assets/cases.js"></script>
 <script src="assets/cases2.js"></script>
 <script src="assets/cases3.js"></script>
 <script src="assets/fixes.js"></script>
 <script src="assets/tables.js"></script>
 <script src="assets/cast.js"></script>
-<script src="assets/app.js?v=57"></script>
+<script src="assets/app.js?v=58"></script>
+<!-- app.js sets __tai once the game has started. Changing this line changes its hash in _headers. -->
+<script>function taiStuck(){var a=document.getElementById("app");a.innerHTML='<div class="wrap"><div class="loading" role="alert"><p>Part of the game didn’t load. Check your connection.</p><button class="btn" type="button">Try again</button></div></div>';a.querySelector("button").onclick=function(){location.reload()}}if(!window.__tai)taiStuck()</script>
 <script src="assets/stats.js"></script>
 </body>
 </html>
