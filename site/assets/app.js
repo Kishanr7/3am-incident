@@ -2,6 +2,10 @@
 (function () {
   'use strict';
   const TAI = window.TAI;
+  // Every file of the game must be here, or it would get stuck or mislead. Otherwise it doesn't start, and index.html says so.
+  // (carry.js always removes a #carry= link. stats.js may be missing: ad blockers stop it.)
+  if (!TAI || !TAI.util || !TAI.casesReady() || !TAI.validCase || !TAI.TABLE_INFO || !TAI.CAST || location.hash.startsWith('#carry=') ||
+    !getComputedStyle(document.documentElement).getPropertyValue('--bg')) return;
   const U = TAI.util;
   const CAST = TAI.CAST;
   const app = document.getElementById('app');
@@ -40,7 +44,9 @@
       script.onerror = () => reject(new Error('sql.js not loaded'));
       script.src = TAI.SQL_CDN + 'sql-wasm.js';
       document.head.appendChild(script);
-    }).then(() => window.initSqlJs({ locateFile: (f) => TAI.SQL_CDN + f }))
+    }).then(() => fetch(TAI.SQL_CDN + 'sql-wasm.wasm')) // fetched here: sql.js never says when its own download fails
+      .then((r) => { if (!r.ok) throw new Error('sql-wasm.wasm not loaded'); return r.arrayBuffer(); })
+      .then((wasmBinary) => window.initSqlJs({ wasmBinary }))
       .catch((err) => { sqlReady = null; throw err; });
     return sqlReady;
   }
@@ -338,7 +344,7 @@
       renderCase();
     }).catch(() => {
       if (token !== openCase.token) return;
-      app.innerHTML = '<div class="wrap"><div class="loading" role="alert">Couldn’t load the SQL engine. It needs an internet connection once. <a href="">Try again</a></div></div>';
+      window.taiStuck();
     });
   }
 

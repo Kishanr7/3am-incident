@@ -149,6 +149,9 @@
     return c;
   }
   TAI.dayNo = dayNo; TAI.meta = meta; TAI.caseFor = caseFor;
+  // All the files that decide a case (cases*.js and fixes.js) have run. With one missing, the rotation above would skip its
+  // types and every date would quietly get another case.
+  TAI.casesReady = () => TAI.ROTATION2.every((id) => TAI.TEMPLATES.some((x) => x.id === id)) && !!TAI.FIX && !!TAI.WHERE;
   // ---------- practice library: 100 fixed cases, not tied to a date ----------
   // #1–100: the first seven types, as published. #101–136: the four production incidents,
   // 3 easy, 3 medium and 3 hard of each (101–112 easy, 113–124 medium, 125–136 hard).
