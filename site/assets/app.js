@@ -2,9 +2,9 @@
 (function () {
   'use strict';
   const TAI = window.TAI;
-  // The game's files must be here, or it would get stuck or mislead. Otherwise it doesn't start, and index.html says so.
+  // Every file of the game must be here, or it would get stuck or mislead. Otherwise it doesn't start, and index.html says so.
   // (carry.js always removes a #carry= link. stats.js may be missing: ad blockers stop it.)
-  if (!TAI || !TAI.util || !TAI.validCase || !TAI.TABLE_INFO || !TAI.CAST || location.hash.startsWith('#carry=') ||
+  if (!TAI || !TAI.util || !TAI.casesReady() || !TAI.validCase || !TAI.TABLE_INFO || !TAI.CAST || location.hash.startsWith('#carry=') ||
     !getComputedStyle(document.documentElement).getPropertyValue('--bg')) return;
   const U = TAI.util;
   const CAST = TAI.CAST;

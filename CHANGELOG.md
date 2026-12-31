@@ -10,9 +10,10 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 ## [1.19.2] - 2026-12-31: Say so when part of the game is missing
 
 ### Fixed
+- A case only opens when every file that decides the cases has loaded. If one of them failed to download, the game used to play on and quietly deal another case for the same date, or leave out questions.
 - When any of the game's files doesn't load, one plain message says so. It used to say "Loading…" or "Waking up the warehouse…" for ever, or blame the SQL engine for another file.
 - Try again reloads the same page, so the case and a friend's time are kept. It used to go to the home page.
-- The offline cache is now `tai-v58`.
+- The offline cache is now `tai-v58`. Which case a date or a practice number gives has not changed.
 
 ## [1.19.1] - 2026-12-30: Fixes from a design review
 
