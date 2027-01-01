@@ -4,7 +4,8 @@ const fs = require('fs');
 const path = require('path');
 
 const BASE = process.argv[2] || 'http://localhost:8767/site/';
-const ONLY = process.argv[3] || '';
+const selectProfiles = require('./select-profiles');
+const ONLY = process.argv[3];
 const OUT = path.join(__dirname, 'shots');
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -336,8 +337,7 @@ async function tzCheck() {
 
 (async () => {
   const t0 = Date.now();
-  for (const p of PROFILES) {
-    if (ONLY && !p[1].toLowerCase().includes(ONLY.toLowerCase())) continue;
+  for (const p of selectProfiles(PROFILES, ONLY, { matchLabels: true })) {
     const r = await runProfile(p);
     results.push(r);
     console.log(`${r.bugs.length ? 'FAIL' : 'PASS'}  ${r.platform.padEnd(8)} ${r.label.padEnd(28)} cases:${r.cases || 0}  ${r.notes.join(' | ')}`);

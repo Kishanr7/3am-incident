@@ -7,6 +7,9 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 
 ## [Unreleased]
 
+### Fixed
+- Browser tests now stop with a list of valid setups when a device name matches nothing.
+
 ## [1.19.2] - 2026-12-31: Say so when part of the game is missing
 
 ### Fixed
