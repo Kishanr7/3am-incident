@@ -40,6 +40,15 @@ const rows = (p) => p.evaluate(() => [...document.querySelectorAll('.race tbody 
 const column = (list, i) => list.filter((r) => r[i]).map((r) => [r[0], r[i]]);
 const rival = (p) => p.textContent('.race thead th:nth-child(3)');
 
+// The key explains exactly the colours in both lanes even with Step by step closed.
+async function checkLegend(p) {
+  const labels = { key: 'Key check', check: 'Other check', sql: 'Own SQL', hint: 'Hint from Byte', wrong: 'Wrong report' };
+  const kinds = await p.locator('.track i:not(.fin)').evaluateAll(items => [...new Set(items.map(i => i.className))].sort());
+  const entries = await p.locator('.race-key li').evaluateAll(items => items.map(li => [li.querySelector('i').className, li.innerText.trim()]).sort());
+  assert.deepEqual(entries, kinds.map(kind => [kind, labels[kind]]));
+  assert.equal(await p.locator('.race-key').isVisible(), kinds.length > 0);
+}
+
 async function run(browser, options, name) {
   // The first player: check, wrong report, hint, own SQL, solved = 08:15 + 5 + 15 + 5 + 5 = 08:45, 2 queries.
   const a = await player(browser, options);
@@ -56,6 +65,8 @@ async function run(browser, options, name) {
   // No friend: the rival is every key check in list order, then one own query. Never called the shortest or best way.
   const keys = await a.evaluate(() => window.__tai.state.c.cards.filter((x) => x.key).map((x) => x.title));
   assert.equal(await rival(a), 'By the book');
+  assert.equal(await a.locator('.race details').evaluate(el => el.open), false);
+  await checkLegend(a);
   assert.deepEqual(column(await rows(a), 2).map((r) => r[1]), [...keys, 'Own SQL✓ Case closed']);
   const bookEnd = 15 + 5 * (keys.length + 1), gap = 45 - bookEnd;
   assert.match(await a.textContent('.race > p'), new RegExp('closes at 08:' + bookEnd + ', ' + (gap ? Math.abs(gap) + ' minutes ' + (gap > 0 ? 'before' : 'after') + ' you' : 'the same time as you')));
@@ -77,6 +88,7 @@ async function run(browser, options, name) {
   assert.match(got[0][1], /✓ Case closed$/);
   assert.match(await f.textContent('.vsres'), /beat your friend by 25 minutes/);
   assert.equal(await f.locator('.lane').count(), 2);
+  await checkLegend(f);
   assert.equal(await rival(f), 'Friend'); // a friend replaces the book
   assert.equal(await f.locator('.race > p').count(), 0);
   assert.equal(await f.evaluate(() => getComputedStyle(document.querySelector('.track i')).animationName), 'none');
@@ -110,6 +122,7 @@ async function run(browser, options, name) {
   // A case solved before wrong reports cost time: they are not in the race, and the time is unchanged.
   await a.evaluate(() => { const id = window.__tai.state.c.cards[0].id; TAI.store.reset(); TAI.store.put('p1', { timeline: [{ t: 'card', id }], reports: [false, true], picks: {}, solved: true, solvedOn: '2026-12-01', solvedAt: 20, queries: 1 }); });
   await open(a, '#/practice/1');
+  await checkLegend(a);
   assert.deepEqual(column(await rows(a), 1), [['08:20', titles[0] + '✓ Case closed']]);
   assert.match(await a.textContent('#shareText'), /\?vs=20\.1\.a$/);
 

@@ -1158,12 +1158,17 @@
     if (!me) return '';
     const book = friend ? null : bookRun();
     const runs = [['You', me], friend ? ['Friend', friend] : ['By the book', book]];
+    const labels = { key: 'Key check', check: 'Other check', sql: 'Own SQL', hint: 'Hint from Byte', wrong: 'Wrong report' };
+    const used = new Set(runs.flatMap(([, r]) => r.steps.map(s => s.kind)));
+    const legend = Object.entries(labels).filter(([kind]) => used.has(kind))
+      .map(([kind, label]) => `<li class="step"><i class="${kind}" aria-hidden="true"></i>${label}</li>`).join('');
     const span = Math.max(MEETING_MIN, ...runs.map(([, r]) => r.end)) - START_MIN, pct = (m) => (m / span * 100).toFixed(2) + '%';
     const lane = ([who, r]) => `<div class="lane"><span><b>${who}</b> ${clockText(r.end)}</span><div class="track" style="--nine:${pct(MEETING_MIN - START_MIN)}">${r.steps.map((s) => `<i class="${s.kind}" style="width:${pct(s.min)};--t:${(s.from - START_MIN) / span}"></i>`).join('')}<i class="fin" style="--t:${(r.end - START_MIN) / span}">🏁</i></div></div>`;
     const times = [...new Set(runs.flatMap(([, r]) => r.steps.map((s) => s.at).concat(r.end)))].sort((a, b) => a - b);
     const cell = (r, t) => `<td>${r.steps.filter((s) => s.at === t).map((s) => `<span class="step"><i class="${s.kind}" aria-hidden="true"></i><span>${esc(s.text)}${s.kind === 'wrong' ? ` (+${s.min} min)` : ''}</span></span>`).join('')}${r.end === t ? '<b>✓ Case closed</b>' : ''}</td>`;
     return `<section class="card race" aria-labelledby="raceTitle"><div class="racehead"><h3 id="raceTitle">${friend ? 'How you both got there' : 'How you got there'}</h3><button class="pill" id="replay" type="button">Replay</button></div>${book || !S.rec.queries ? `<p class="small">${bookLine(me, book)}</p>` : ''}
       <div id="lanes" aria-hidden="true">${runs.map(lane).join('')}<div class="hours"><span>08:15</span><span style="left:${pct(MEETING_MIN - START_MIN)}">09:00</span></div></div>
+      ${legend ? `<ul class="race-key" aria-label="Investigation key">${legend}</ul>` : ''}
       <details ${friend ? 'open' : ''}><summary>Step by step</summary><table><thead><tr><th scope="col">Time</th>${runs.map(([who]) => `<th scope="col">${who}</th>`).join('')}</tr></thead><tbody>${times.map((t) => `<tr><th scope="row">${clockText(t)}</th>${runs.map(([, r]) => cell(r, t)).join('')}</tr>`).join('')}</tbody></table></details></section>`;
   }
   document.addEventListener('click', (e) => {
