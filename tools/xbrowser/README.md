@@ -12,15 +12,15 @@ Runs the real game in the three browser engines that matter, at real device size
 | Android | Pixel 7, Galaxy S9+ at 320 px (Chrome, touch) |
 | iPad | iPad Mini landscape (WebKit, touch) |
 
-For tests with an optional setup argument, omit it to run every setup or give an exact name after the URL, such as `Windows` or `"Small phone"`. `xtest.js` also accepts part of a profile label, ignoring case. An unmatched name exits with an error and lists that script’s choices.
+For tests with an optional setup argument, omit it to run every setup or give an exact name after the URL, such as `Windows` or `"Small phone"`. `xtest.js` also accepts part of a profile label, ignoring case. A blank or unmatched name exits with an error and lists that script’s choices.
 
-For every setup: first visit (no pop-up, Start on the first screen, easy warm-up link on medium/hard days), the tour from "How it works", today's case by real taps (a check, Byte, own SQL, a wrong report then a right one, copy result), home page (sideways scroll, theme switch, practice levels, stats, streak code in and out, Escape), **all 107 cases with every check opened**, case 1, offline. Text boxes must be 16 px or larger on touch screens (iPhone zooms otherwise). Also checks the daily case in five time zones.
+For every setup: first visit (no pop-up, Start on the first screen, easy warm-up link on medium/hard days), the tour from "How it works", today's case by real taps (a check, Byte, own SQL, a wrong report then a right one, copy result), home page (sideways scroll, theme switch, practice levels, stats, streak code in and out, Escape), **all 143 cases (7 daily and 136 practice) with every check opened**, case 1, offline. Text boxes must be 16 px or larger on touch screens (iPhone zooms otherwise). Also checks the daily case in five time zones.
 
 ```bash
 cd tools/xbrowser
 npm init -y && npm i -D playwright@1.61.1 && npx playwright install webkit chromium firefox
 python -m http.server 8767 --directory ../..      # in another terminal
-node device-filter-test.js                         # invalid device names must fail all eight filterable runners
+node device-filter-test.js                         # check valid selections and reject blank or unknown names in all eight runners
 node xtest.js http://localhost:8767/site/          # about 10 minutes; screenshots in shots/
 XTEST_TRACE=1 node xtest.js http://localhost:8767/site/ "Safari (WebKit) 1440" # profile trace in shots/, 20s per cleanup step
 node offline-test.js                               # loads the site, switches the server off, plays a case
