@@ -8,6 +8,11 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 ## [Unreleased]
 
 ### Fixed
+- The privacy page and README now describe the visit counts collected by GoatCounter and no longer say the site measures page performance.
+
+## [1.19.3] - 2027-01-02: Improve case readability and reject invalid test filters
+
+### Fixed
 - Completed checks stay readable in both themes. Brief messages can use the available phone width.
 - The solved screen labels the colours in both timelines without opening the step list.
 - Browser tests now stop with a list of valid setups when a device name is blank or matches nothing.
@@ -543,7 +548,8 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 - Daily cases from seven generated case types, a practice library of 100 cases, streaks, the cast, and an installable
   app that works offline.
 
-[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.17.2...HEAD
+[Unreleased]: https://github.com/Kishanr7/3am-incident/compare/v1.19.3...HEAD
+[1.19.3]: https://github.com/Kishanr7/3am-incident/compare/bfea682a67caa857364224bc77e38f21eb4b32f1...v1.19.3
 [1.17.2]: https://github.com/Kishanr7/3am-incident/compare/v1.17.1...v1.17.2
 [1.17.1]: https://github.com/Kishanr7/3am-incident/compare/v1.17.0...v1.17.1
 [1.17.0]: https://github.com/Kishanr7/3am-incident/compare/v1.16.1...v1.17.0
