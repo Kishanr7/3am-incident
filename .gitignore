@@ -4,3 +4,16 @@ Thumbs.db
 .claude/
 drafts/
 /.taste-skill/
+
+# Local environment files, signing keys and credentials
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+*.key
+*.pem
+*.p12
+*.pfx
+credentials.json
+service-account*.json

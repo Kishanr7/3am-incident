@@ -4,6 +4,7 @@
 // device's emoji. From 960 px the bar has what it always had.
 const assert = require('node:assert/strict');
 const { chromium, webkit, firefox, devices } = require('playwright');
+const selectProfiles = require('./select-profiles');
 const base = process.argv[2] || 'http://localhost:8767/site/';
 const D = (n) => { const d = { ...devices[n] }; delete d.defaultBrowserType; return d; };
 const profiles = [
@@ -87,13 +88,44 @@ async function run(browser, options) {
     assert.deepEqual([b.ids, b.filled, b.rows], [['clock', 'qn', 'notesBtn', 'hintBtn', 'toReport'], ['Report'], 1], w + 'px');
     assert.match(await p.innerText('.cbar'), /0\s+queries[^]*Notes[^]*Byte[^]*Report/); assert.ok(await firstCheck(), w + 'px');
   }
+  // A previous check stays legible when a different result is showing.
+  await size(390, 844); await open('#/practice/1');
+  await press('#picks .qc >> nth=0'); await press('#picks .qc >> nth=1');
+  for (const theme of ['light', 'dark']) {
+    const ratios = await p.evaluate((t) => {
+      document.documentElement.dataset.theme = t;
+      const card = document.querySelector('.qc.done:not(.showing)');
+      const style = getComputedStyle(card);
+      const light = (c) => {
+        const [r, g, b] = c.match(/[\d.]+/g).map(Number).map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+        return .2126 * r + .7152 * g + .0722 * b;
+      };
+      return ['.kind', '.t'].map(selector => {
+        const [lo, hi] = [light(style.backgroundColor), light(getComputedStyle(card.querySelector(selector)).color)].sort((a, b) => a - b);
+        return Number(style.opacity) === 1 ? (hi + .05) / (lo + .05) : 0;
+      });
+    }, theme);
+    assert.ok(ratios.every(r => r >= 4.5), theme + ' checked text faded or low contrast: ' + ratios);
+  }
+
+  // A repeated hint creates a real toast. It can use both halves of a narrow screen.
+  await press('#hintBtn');
+  for (const w of [320, 390]) {
+    await size(w, 800);
+    const box = await p.evaluate(() => {
+      document.getElementById('hintBtn').click();
+      const r = document.querySelector('.toast').getBoundingClientRect();
+      return [r.left, r.width, innerWidth - r.right];
+    });
+    assert.ok(box[0] >= 12 && box[2] >= 12 && box[1] > w * .65, 'toast at ' + w + 'px: ' + box);
+  }
   assert.deepEqual(errs, []);
   await ctx.close();
 }
 
 (async () => {
   let failed = 0;
-  for (const [name, engine, options] of profiles.filter(([n]) => !process.argv[3] || n === process.argv[3])) {
+  for (const [name, engine, options] of selectProfiles(profiles, process.argv[3])) {
     const browser = await engine.launch();
     try { await run(browser, options); console.log('PASS  ' + name); } catch (e) { failed++; console.log('FAIL  ' + name + '\n   - ' + e.stack.split('\n').slice(0, 40).join('\n')); }
     await browser.close();

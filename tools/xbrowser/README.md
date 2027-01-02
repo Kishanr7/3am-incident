@@ -12,12 +12,15 @@ Runs the real game in the three browser engines that matter, at real device size
 | Android | Pixel 7, Galaxy S9+ at 320 px (Chrome, touch) |
 | iPad | iPad Mini landscape (WebKit, touch) |
 
-For every setup: first visit (no pop-up, Start on the first screen, easy warm-up link on medium/hard days), the tour from "How it works", today's case by real taps (a check, Byte, own SQL, a wrong report then a right one, copy result), home page (sideways scroll, theme switch, practice levels, stats, streak code in and out, Escape), **all 107 cases with every check opened**, case 1, offline. Text boxes must be 16 px or larger on touch screens (iPhone zooms otherwise). Also checks the daily case in five time zones.
+For tests with an optional setup argument, omit it to run every setup or give an exact name after the URL, such as `Windows` or `"Small phone"`. `xtest.js` also accepts part of a profile label, ignoring case. A blank or unmatched name exits with an error and lists that script’s choices.
+
+For every setup: first visit (no pop-up, Start on the first screen, easy warm-up link on medium/hard days), the tour from "How it works", today's case by real taps (a check, Byte, own SQL, a wrong report then a right one, copy result), home page (sideways scroll, theme switch, practice levels, stats, streak code in and out, Escape), **all 143 cases (7 daily and 136 practice) with every check opened**, case 1, offline. Text boxes must be 16 px or larger on touch screens (iPhone zooms otherwise). Also checks the daily case in five time zones.
 
 ```bash
 cd tools/xbrowser
 npm init -y && npm i -D playwright@1.61.1 && npx playwright install webkit chromium firefox
 python -m http.server 8767 --directory ../..      # in another terminal
+node device-filter-test.js                         # check valid selections and reject blank or unknown names in all eight runners
 node xtest.js http://localhost:8767/site/          # about 10 minutes; screenshots in shots/
 XTEST_TRACE=1 node xtest.js http://localhost:8767/site/ "Safari (WebKit) 1440" # profile trace in shots/, 20s per cleanup step
 node offline-test.js                               # loads the site, switches the server off, plays a case
@@ -35,9 +38,9 @@ node wrong-report-test.js http://localhost:8767/site/ # a wrong report costs 15 
 node deadline-test.js http://localhost:8767/site/ # Maya at 08:45 and after 9:00: once each, kept over a reload, never a step, no focus change; 7 setups with Firefox, or name one
 node free-errors-test.js http://localhost:8767/site/ # a query that can't start is free and counted nowhere, one that fails while running costs, no way to test answers for free; earlier dailies, saves and links unchanged; 7 setups with Firefox, or name one
 node keyboard-test.js http://localhost:8767/site/ # focus after a check, a wrong report and the bar's jumps; nothing scrolls because of it with a mouse or by touch; 7 setups with Firefox, or name one
-node phone-bar-test.js http://localhost:8767/site/ # the first check one tap away, upright and sideways; the bar on one row from 300 px; Byte's paw clear in both themes; wide screens unchanged; 5 setups with Firefox, or name one
+node phone-bar-test.js http://localhost:8767/site/ # the first check one tap away, upright and sideways; the bar on one row from 300 px; Byte's paw and completed checks clear in both themes, message width on phones; wide screens unchanged; 5 setups with Firefox, or name one
 node missing-file-test.js http://localhost:8767/site/ # each game file failing in turn: one message, no case opens, Try again brings back the same case, the service worker stores no failed download; 7 setups with Firefox, or name one
-node race-test.js http://localhost:8767/site/ # challenge links with steps: hidden until solved, both investigations side by side, the by-the-book rival, old and edited links, keyboard, reduced motion; 7 setups with Firefox, or name one
+node race-test.js http://localhost:8767/site/ # challenge links with steps: hidden until solved, both investigations side by side with a colour key, the by-the-book rival, old and edited links, keyboard, reduced motion; 7 setups with Firefox, or name one
 node stats-test.js                                 # visit counts (GoatCounter stubbed, never real), privacy page, 404, CSP from site/_headers, SEO files; 8 setups. Pass a deploy-preview or live URL to test there
 node perf-test.js https://3am.kishanr7.com/  # page speed like Lighthouse mobile (Pixel 7, 4x CPU, slow 4G): FCP, LCP, CLS, KB; first and repeat visit
 node responsive-test.js http://localhost:8767/site/ [--shots] # every screen at 26 sizes (280 px to 4K, short landscape) in Chrome + 8 in WebKit: no sideways scroll, nothing off screen, 32 px+ tap targets on touch, nothing under the bottom bar

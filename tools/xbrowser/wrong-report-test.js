@@ -4,6 +4,7 @@
 // progress and a solved save keep their times; the new save field is validated and carried to the new address.
 const assert = require('node:assert/strict');
 const { chromium, webkit, firefox, devices } = require('playwright');
+const selectProfiles = require('./select-profiles');
 const base = process.argv[2] || 'http://localhost:8767/site/';
 const D = (n) => { const d = { ...devices[n] }; delete d.defaultBrowserType; return d; };
 const profiles = [
@@ -131,7 +132,7 @@ async function run(browser, options) {
 
 (async () => {
   let failed = 0;
-  for (const [name, engine, options] of profiles.filter(([n]) => !process.argv[3] || n === process.argv[3])) {
+  for (const [name, engine, options] of selectProfiles(profiles, process.argv[3])) {
     const browser = await engine.launch();
     try { await run(browser, options); console.log('PASS  ' + name); } catch (e) { failed++; console.log('FAIL  ' + name + '\n   - ' + e.stack.split('\n').slice(0, 40).join('\n')); }
     await browser.close();
