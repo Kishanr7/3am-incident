@@ -1,8 +1,8 @@
 // Feature tests take an exact setup name. xtest also accepts part of a profile label.
 module.exports = function selectProfiles(profiles, filter, { matchLabels = false } = {}) {
   if (filter === undefined) return profiles;
-  const selected = profiles.filter(([name, label]) =>
-    name === filter || (matchLabels && filter && label.toLowerCase().includes(filter.toLowerCase())));
+  const selected = filter.trim() ? profiles.filter(([name, label]) =>
+    name === filter || (matchLabels && label.toLowerCase().includes(filter.toLowerCase()))) : [];
   if (!selected.length) {
     const choices = [...new Set(profiles.map(([name]) => name))];
     if (matchLabels) choices.push(...profiles.map(([, label]) => label));

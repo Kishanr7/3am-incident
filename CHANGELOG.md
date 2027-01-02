@@ -10,7 +10,7 @@ Each release also bumps the offline cache version in `site/sw.js` (`tai-vN`), so
 ### Fixed
 - Completed checks stay readable in both themes. Brief messages can use the available phone width.
 - The solved screen labels the colours in both timelines without opening the step list.
-- Browser tests now stop with a list of valid setups when a device name matches nothing.
+- Browser tests now stop with a list of valid setups when a device name is blank or matches nothing.
 
 ## [1.19.2] - 2026-12-31: Say so when part of the game is missing
 
